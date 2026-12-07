@@ -1954,7 +1954,20 @@ const surveyQuestions = [
   {key:'diet_pref', q:'Do you have any dietary preferences?', qAr:'هل لديك أي تفضيلات غذائية؟', icon:'fa-seedling', type:'select', options:['None', 'Vegetarian', 'Vegan', 'Gluten-free', 'Keto', 'Halal']},
   {key:'medical', q:'Any pre-existing medical conditions?', qAr:'هل توجد أي حالات صحية مزمنة؟', icon:'fa-heart-pulse', type:'select', options:['None', 'Diabetes', 'Hypertension', 'Asthma', 'Heart condition']},
   {key:'hydration', q:'How much water do you drink daily?', qAr:'كم لتراً من الماء تشرب يومياً؟', icon:'fa-droplet', type:'select', options:['Rarely drink water', '1-2L per day', '2-3L per day', '3L+ per day']},
-  {key:'equipment', q:'What equipment do you have access to?', qAr:'ما المعدات المتوفرة لديك؟', icon:'fa-dumbbell', type:'text', placeholder:'e.g. Dumbbells, Kettlebell, None', placeholderAr:'مثال: دمبلز، كيتل بل، لا يوجد'},
+  {key:'equipment', q:'What home equipment do you have access to?', qAr:'ما المعدات المنزلية المتوفرة لديك؟', icon:'fa-dumbbell', type:'multi_select', options:[
+    { val:'None', label:'None (Bodyweight Only)', ar:'لا يوجد (وزن الجسم فقط)', icon:'fa-person-running', isNone:true },
+    { val:'Dumbbells', label:'Dumbbells', ar:'دمبلز', icon:'fa-dumbbell' },
+    { val:'Resistance Bands', label:'Resistance Bands', ar:'أحزمة مقاومة', icon:'fa-grip-lines' },
+    { val:'Pull-up Bar', label:'Pull-up Bar', ar:'عقلة باب / سحب', icon:'fa-bars' },
+    { val:'Kettlebell', label:'Kettlebell', ar:'كيتل بل', icon:'fa-weight-hanging' },
+    { val:'Yoga Mat', label:'Yoga Mat', ar:'سجادة تمارين / يوغا', icon:'fa-rug' },
+    { val:'Jump Rope', label:'Jump Rope', ar:'حبل قفز', icon:'fa-infinity' },
+    { val:'Adjustable Bench', label:'Adjustable Bench', ar:'بنش قابل للتعديل', icon:'fa-chair' },
+    { val:'Barbell & Plates', label:'Barbell & Plates', ar:'بار وأوزان', icon:'fa-dumbbell' },
+    { val:'Push-up Bars', label:'Push-up Bars', ar:'مقابض ضغط', icon:'fa-hands' },
+    { val:'Ab Roller', label:'Ab Roller', ar:'عجلة بطن', icon:'fa-circle-dot' },
+    { val:'Stability Ball', label:'Stability Ball', ar:'كرة توازن', icon:'fa-circle' }
+  ]},
   {key:'time_of_day', q:'When do you prefer to train?', qAr:'متى تفضّل التمرين؟', icon:'fa-clock', type:'select', options:['Morning', 'Afternoon', 'Evening', 'Night']},
   {key:'mobility', q:'How is your current mobility/flexibility?', qAr:'كيف تقيّم مرونتك الحركية الحالية؟', icon:'fa-person-walking', type:'select', options:['Poor', 'Average', 'Good', 'Excellent']},
   {key:'balance', q:'How is your balance?', qAr:'كيف تقيّم توازنك الجسدي؟', icon:'fa-scale-balanced', type:'select', options:['Poor', 'Average', 'Good', 'Excellent']},
@@ -2135,6 +2148,18 @@ function renderSurveyQuestion() {
       v = String(v).replace(/"/g, '&quot;');
       inputHtml = `<input type="${q.type}" class="survey-text-input" id="survey-input" placeholder="${phText}" value="${v}" maxlength="80">`;
     }
+  } else if (q.type === 'multi_select') {
+    const rawVal = String(surveyAnswers[q.key] || '');
+    const selectedTokens = rawVal ? rawVal.split(/\s*,\s*/).map(x => x.trim()).filter(Boolean) : [];
+    inputHtml = `<div class="survey-equip-grid">`;
+    q.options.forEach(opt => {
+      const isSelected = selectedTokens.includes(opt.val) || (opt.isNone && rawVal.toLowerCase() === 'none');
+      const dispOpt = ar ? (opt.ar || opt.label) : opt.label;
+      const escOpt = String(opt.val).replace(/'/g, "\\'");
+      inputHtml += `<button type="button" class="survey-equip-chip ${opt.isNone ? 'is-none' : ''} ${isSelected ? 'selected' : ''}" data-equip-val="${escOpt}" onclick="toggleSurveyMultiOption('${escOpt}', this, ${!!opt.isNone})"><i class="fa-solid ${opt.icon || 'fa-dumbbell'}"></i><span>${dispOpt}</span></button>`;
+    });
+    inputHtml += `</div>`;
+    inputHtml += `<div class="survey-equip-hint">${ar ? 'اختر كل ما يتوفر لديك في المنزل أو اختر "لا يوجد".' : 'Select all equipment you have at home, or choose "None".'}</div>`;
   } else if (q.type === 'select') {
     inputHtml = `<div class="survey-options-fancy">`;
     q.options.forEach(opt => {
@@ -2220,6 +2245,26 @@ function validateSurveyNumber(input, min, max) {
       hint.textContent = ar ? `القيمة يجب أن تكون بين ${min} و ${max}` : `Value must be between ${min} and ${max}`;
     }
   }
+}
+
+function toggleSurveyMultiOption(value, btnEl, isNone) {
+  const list = surveyList();
+  const q = list[currentSurveyStep];
+  if (!q) return;
+  let current = String(surveyAnswers[q.key] || '')
+    .split(/\s*,\s*/).map(x => x.trim()).filter(Boolean);
+  if (isNone || value === 'None') {
+    current = current.includes('None') ? [] : ['None'];
+  } else {
+    current = current.filter(x => x !== 'None');
+    if (current.includes(value)) current = current.filter(x => x !== value);
+    else current.push(value);
+  }
+  surveyAnswers[q.key] = current.join(', ');
+  document.querySelectorAll('.survey-equip-chip').forEach(b => {
+    const v = b.getAttribute('data-equip-val');
+    b.classList.toggle('selected', current.includes(v));
+  });
 }
 
 function selectSurveyOption(value, btnEl) {
@@ -7295,6 +7340,7 @@ function openDeWizard() {
   deState.wizardOpen = true;
   deState.planChoiceMade = true;
   deState.planSource = 'custom';
+  deState.planMode = 'wizard';
   deState.step = 1;
   renderDailyExercise();
 }
@@ -7527,10 +7573,28 @@ function buildDeTopUpPool(muscleGroups, existingNames) {
    
    
   const noEquip = userHasNoEquipment();
+  const _uEq = (typeof currentUser === 'function' && currentUser()) || {};
+  const _eqRaw = String((_uEq.survey && _uEq.survey.equipment) || '').toLowerCase();
+  const _hasDb = !noEquip && /dumbbell|kettlebell|\bdb\b|\bkb\b|دمبل|كيتل/.test(_eqRaw);
+  const _hasBands = !noEquip && /band|أحزمة|حزام/.test(_eqRaw);
+  const _hasBarbell = !noEquip && /barbell|بار/.test(_eqRaw);
+  const _hasPullup = !noEquip && /pull[- ]?up|chin[- ]?up|عقلة/.test(_eqRaw);
+  const _hasMachine = !noEquip && /machine|cable|full gym|gym/.test(_eqRaw);
+  const _allowedForHomeEq = (name, dbEq) => {
+    const e = String(dbEq || 'Bodyweight').toLowerCase();
+    const needsBar = workoutNeedsBarOrRig(name) || !!WORKOUT_DB_NEEDS_EQUIP[name];
+    if (noEquip) return e === 'bodyweight' && !needsBar;
+    if (e === 'bodyweight') return !needsBar || _hasPullup;
+    if (e === 'dumbbell') return _hasDb;
+    if (e === 'bands') return _hasBands;
+    if (e === 'barbell') return _hasBarbell;
+    if (e === 'machine') return _hasMachine;
+    return false;
+  };
   (muscleGroups || []).forEach(m => {
     (WORKOUT_DB[m] || []).forEach(w => {
       if (!seen[w]) {
-        if (noEquip && !exerciseAllowedWithoutEquipment(w)) return;
+        if (!_allowedForHomeEq(w, 'Bodyweight')) return;
         seen[w] = true; pool.push({ name: w, info: WORKOUT_INFO[w] || { muscle: m } });
       }
     });
@@ -7538,7 +7602,7 @@ function buildDeTopUpPool(muscleGroups, existingNames) {
   if (typeof WORKOUTS_DB !== 'undefined' && WORKOUTS_DB && WORKOUTS_DB.length) {
     WORKOUTS_DB.forEach(function(w) {
       if ((muscleGroups || []).indexOf(w.muscleGroup) !== -1 && !seen[w.name]) {
-        if (noEquip && !exerciseAllowedWithoutEquipment(w.name, w.equipment)) return;
+        if (!_allowedForHomeEq(w.name, w.equipment)) return;
         seen[w.name] = true;
         pool.push({ name: w.name, info: { muscle: w.muscleGroup, desc: w.description, img: w.image || '' } });
       }
@@ -7603,6 +7667,7 @@ function openPlanScheduleSetup() {
     const u = currentUser();
     const w = (u && u.plan && u.plan.workout) || {};
     const sched = Array.isArray(w.schedule) ? w.schedule : [];
+    const isCustomPlan = !!(sched[0] && sched[0].customWorkout);
     const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
     const preset = [];
     sched.forEach(function (day) {
@@ -7612,10 +7677,52 @@ function openPlanScheduleSetup() {
     });
     deState.daysOfWeek = preset;
     deState.numDays = Math.max(7, Math.min(30, parseInt((u && u.dailyPlan && u.dailyPlan.numDays) || w.durationDays || sched.length || 7, 10)));
-    deState.wizardOpen = false;    
-    deState.step = 5;
+    if (!isCustomPlan) {
+      const savedMuscles = (u && Array.isArray(u.targetMuscles) && u.targetMuscles.length)
+        ? u.targetMuscles.slice()
+        : ((u && u.survey && Array.isArray(u.survey.target_muscles) && u.survey.target_muscles.length)
+          ? u.survey.target_muscles.slice()
+          : ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core']);
+      deState.muscles = savedMuscles;
+      deState.initialized = true;
+      deState.planMode = 'survey';
+      deState.wizardOpen = true;
+      deState.step = 1;
+    } else {
+      deState.planMode = 'custom';
+      deState.wizardOpen = false;    
+      deState.step = 5;
+    }
     renderDailyExercise();
   } catch (e) { console.warn('openPlanScheduleSetup error:', e); }
+}
+
+function deConfirmMusclesStep() {
+  const ar = (store.lang === 'ar');
+  if (!deState.muscles || !deState.muscles.length) {
+    alert(ar ? 'يرجى اختيار مجموعة عضلية واحدة على الأقل.' : 'Please select at least one muscle group.');
+    return;
+  }
+  if (deState.planMode === 'survey') {
+    try {
+      const u = currentUser();
+      if (u) {
+        u.targetMuscles = deState.muscles.slice();
+        if (!u.survey) u.survey = {};
+        u.survey.target_muscles = deState.muscles.slice();
+        if (window.VoltaPlan && typeof VoltaPlan.generate === 'function') {
+          const regen = VoltaPlan.generate(u);
+          if (regen) u.plan = regen;
+        }
+        saveUser(store.session, u);
+      }
+    } catch (e) { console.warn('deConfirmMusclesStep error:', e); }
+    deState.wizardOpen = false;
+    deState.step = 5;
+    renderDailyExercise();
+    return;
+  }
+  deNextStep(2);
 }
  
 function startAdoptedPlan() {
@@ -9000,7 +9107,7 @@ function renderDailyExercise() {
             `).join('')}
           </div>
         </div>
-        <button class="btn primary" style="width:100%;margin-top:24px;" onclick="deNextStep(2)">${nextLabel} <i class="fa-solid fa-arrow-right"></i></button>
+        <button class="btn primary" style="width:100%;margin-top:24px;" onclick="deConfirmMusclesStep()">${nextLabel} <i class="fa-solid fa-arrow-right"></i></button>
         <button class="btn ghost" style="width:100%;margin-top:10px;" onclick="deBackToHub()"><i class="fa-solid fa-arrow-left"></i> ${backLabel}</button>
       </div>
     `;
@@ -9320,6 +9427,11 @@ function wdAssistStart(kind) {
   return newEng;
 }
 function toggleWorkoutAssist(kind) {
+  if (kind === 'reps' && window._wdCurrentIsStatic) {
+    const ar = (store.lang === 'ar');
+    try { showVoltaToast(ar ? 'تمرين ثبات — لا توجد عدّات لحسابها.' : 'Static exercise — Rep Counter is disabled.', 'info'); } catch (e) {}
+    return;
+  }
   const eng = (typeof VoltaAI !== 'undefined') ? VoltaAI.getActiveEngine() : null;
   const myEng = (eng && eng.__wd) ? eng : null;
   const isOn = myEng ? myEng._chipState[kind] : false;
@@ -9361,10 +9473,10 @@ function wdAssistStartWithWorkout() {
      
      
     if (!eng._chipState.form) { try { wdApplyFeature('form', true); } catch (e) {} }
-    if (!eng._chipState.reps) { try { wdApplyFeature('reps', true); } catch (e) {} }
+    if (!window._wdCurrentIsStatic && !eng._chipState.reps) { try { wdApplyFeature('reps', true); } catch (e) {} }
     return;
   }
-  const started = wdAssistStart('reps');      
+  const started = wdAssistStart(window._wdCurrentIsStatic ? 'form' : 'reps');      
   if (started) {
     const eng2 = VoltaAI.getActiveEngine();
     if (eng2 && eng2.__wd && !eng2._chipState.form) { try { wdApplyFeature('form', true); } catch (e) {} }
@@ -10004,6 +10116,12 @@ window.__wdImgFail = function (el) {
     if (wrap) wrap.classList.add('img-failed');
   } catch (e) {}
 };
+function isStaticWorkout(name, info) {
+  if (info && typeof info.isStatic === 'boolean') return info.isStatic;
+  const n = String(name || '').toLowerCase();
+  return /\b(plank|side plank|hollow body|hollow hold|wall sit|wall sits|handstand hold|superman|dead hang|l-sit|isometric|static|stretch|stretching|pose|cobra|downward dog|cat[- ]cow|child'?s pose|bridge hold|plank hold)\b/i.test(n);
+}
+
 function openWorkoutDetail(index) {
   if (!deState.workouts || !deState.workouts[index]) {
     try { if (typeof ensureDailyPlanLoaded === 'function') ensureDailyPlanLoaded(); } catch(e) {}
@@ -10011,15 +10129,17 @@ function openWorkoutDetail(index) {
   const w = (deState.workouts && deState.workouts[index]) || { name: 'Workout', info: { muscle: 'Full Body' } };
   const info = getWorkoutInfo(w && w.name, (w && w.info && w.info.muscle) || 'Full Body');
   const ar = (store.lang === 'ar');
+  const isStatic = isStaticWorkout(w && w.name, info);
+  window._wdCurrentIsStatic = isStatic;
   const wName = (x) => ar ? tWorkoutName(x) : x;
   const duration = getWorkoutDuration(w ? w.name : '');
   const L = wdAssistLabels();
   const prem = (typeof VoltaPremium !== 'undefined') && VoltaPremium.isPremium();
   const lock = prem ? '' : '<span class="vp-ai-lock">PREMIUM</span>';
-  const assistChip = (id, icon, label, onclick, pressed) => `
-      <button type="button" id="${id}" class="wd-assist-chip ${prem ? '' : 'locked'}" onclick="${onclick}"${pressed ? ' aria-pressed="false"' : ''}>
+  const assistChip = (id, icon, label, onclick, pressed, disabledStatic) => `
+      <button type="button" id="${id}" class="wd-assist-chip ${disabledStatic ? 'is-disabled-static' : (prem ? '' : 'locked')}" onclick="${onclick}"${pressed ? ' aria-pressed="false"' : ''}${disabledStatic ? ' disabled aria-disabled="true" title="' + (ar ? 'تمرين ثبات — لا توجد عدّات' : 'Static hold — no reps to count') + '"' : ''}>
         <i class="fa-solid ${icon}"></i> <span>${label}</span>
-        ${lock}
+        ${disabledStatic ? '' : lock}
       </button>`;
 
   const startBtnLabel = ar ? 'ابدأ التمرين' : 'Start Workout';
@@ -10030,13 +10150,19 @@ function openWorkoutDetail(index) {
   const rawEquipTag = (info && info.equipment && info.equipment !== 'None') ? info.equipment : 'Bodyweight';
   const equipTag = ar ? tWorkoutEquip(rawEquipTag) : rawEquipTag;
   const eyebrowText = `${muscleTag} · ${equipTag}`;
+  const typeBadgeHtml = isStatic
+    ? `<span class="wd-type-badge is-static" id="wd-type-badge"><i class="fa-solid fa-pause"></i> ${ar ? 'ثابت (بدون عدّات)' : 'Static'}</span>`
+    : `<span class="wd-type-badge is-dynamic" id="wd-type-badge"><i class="fa-solid fa-repeat"></i> ${ar ? 'ديناميكي (عدّاد التكرارات)' : 'Dynamic'}</span>`;
   const descText = ar ? tWorkoutText(info.desc) : info.desc;
   const stepsList = (info.steps || []).map(st => ar ? tWorkoutText(st) : st);
   const tipsList = (info.tips || []).map(tp => ar ? tWorkoutText(tp) : tp);
 
   document.getElementById('workout-detail-body').innerHTML = `
     <div class="wd-head">
-      <div class="wd-eyebrow">${eyebrowText}</div>
+      <div class="wd-eyebrow-row">
+        <div class="wd-eyebrow">${eyebrowText}</div>
+        ${typeBadgeHtml}
+      </div>
       <h3>${wName(w.name)}</h3>
     </div>
     <div class="wd-scroll-body">
@@ -10056,10 +10182,11 @@ function openWorkoutDetail(index) {
             <div class="wd-burn-val">~${getWorkoutCalories(w.name)} ${ar ? 'سعرة' : 'kcal'}</div>
           </div>
           <div class="wd-assist" id="wd-assist">
-            ${assistChip('wd-chip-form', 'fa-video', L.form, "toggleWorkoutAssist('form')", true)}
-            ${assistChip('wd-chip-reps', 'fa-stopwatch-20', L.reps, "toggleWorkoutAssist('reps')", true)}
-            ${assistChip('wd-chip-suggest', 'fa-dumbbell', L.suggest, `deProgressLaunch('${__deAttr(w.name)}')`, false)}
+            ${assistChip('wd-chip-form', 'fa-video', L.form, "toggleWorkoutAssist('form')", true, false)}
+            ${assistChip('wd-chip-reps', 'fa-stopwatch-20', L.reps, "toggleWorkoutAssist('reps')", true, isStatic)}
+            ${assistChip('wd-chip-suggest', 'fa-dumbbell', L.suggest, `deProgressLaunch('${__deAttr(w.name)}')`, false, false)}
             <span class="wd-cam-status" id="wd-cam-status"></span>
+            ${isStatic ? `<div class="wd-static-rep-note">${ar ? 'تمرين ثبات — عدّاد التكرارات معطّل لعدم وجود تكرارات.' : 'Static hold — Rep Counter disabled (no reps to count).'}</div>` : ''}
           </div>
         </div>
       </div>
@@ -12176,6 +12303,18 @@ function renderFollowupField(q) {
         <input type="${q.type}" id="followup-${q.key}" placeholder="${q.placeholder || ''}" value="${currentVal}" />
       </div>
     `;
+  } else if (q.type === 'multi_select') {
+    const rawVal = String(surveyAnswers[q.key] || '');
+    const selectedTokens = rawVal ? rawVal.split(/\s*,\s*/).map(x => x.trim()).filter(Boolean) : [];
+    inputHtml = `<div class="survey-equip-grid">`;
+    q.options.forEach(opt => {
+      const isSelected = selectedTokens.includes(opt.val) || (opt.isNone && rawVal.toLowerCase() === 'none');
+      const dispOpt = ar ? (opt.ar || opt.label) : opt.label;
+      const escOpt = String(opt.val).replace(/'/g, "\\'");
+      inputHtml += `<button type="button" class="survey-equip-chip ${opt.isNone ? 'is-none' : ''} ${isSelected ? 'selected' : ''}" data-equip-val="${escOpt}" onclick="toggleSurveyMultiOption('${escOpt}', this, ${!!opt.isNone})"><i class="fa-solid ${opt.icon || 'fa-dumbbell'}"></i><span>${dispOpt}</span></button>`;
+    });
+    inputHtml += `</div>`;
+    inputHtml += `<div class="survey-equip-hint">${ar ? 'اختر كل ما يتوفر لديك في المنزل أو اختر "لا يوجد".' : 'Select all equipment you have at home, or choose "None".'}</div>`;
   } else if (q.type === 'select') {
     const opts = q.options.map(opt => {
       const sel = (currentVal === opt) ? 'selected' : '';

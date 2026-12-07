@@ -181,6 +181,39 @@ window.VoltaPlan = (function () {
     return false;
   }
 
+  function __peParseEquip(rawEquipment) {
+    var t = String(rawEquipment || '').trim().toLowerCase();
+    var none = __peUserNoEquip(rawEquipment);
+    return {
+      none: none,
+      raw: t,
+      dumbbell: !none && /dumbbell|kettlebell|\bdb\b|\bkb\b|دمبل|كيتل/.test(t),
+      bands: !none && /band|أحزمة|حزام/.test(t),
+      barbell: !none && /barbell|بار/.test(t),
+      pullup: !none && /pull[- ]?up|chin[- ]?up|عقلة/.test(t),
+      bench: !none && /bench|بنش/.test(t),
+      jumpRope: !none && /rope|حبل/.test(t),
+      machine: !none && /machine|cable|full gym|gym/.test(t)
+    };
+  }
+
+  function __peExerciseAllowed(name, dbEquip, eq) {
+    var e = String(dbEquip || 'Bodyweight').toLowerCase();
+    var needsBar = __peNeedsEquipName(name);
+    if (eq.none) {
+      return e === 'bodyweight' && !needsBar;
+    }
+    if (e === 'bodyweight') {
+      if (needsBar && !eq.pullup) return false;
+      return true;
+    }
+    if (e === 'dumbbell') return eq.dumbbell;
+    if (e === 'bands') return eq.bands;
+    if (e === 'barbell') return eq.barbell;
+    if (e === 'machine') return eq.machine;
+    return false;
+  }
+
    
    
    
@@ -194,7 +227,7 @@ window.VoltaPlan = (function () {
     var goal = opts.goal || null;
     var rng = opts.seed != null ? makeRng(opts.seed) : Math.random;
      
-    var noEquip = __peUserNoEquip(equipment);
+    var eq = __peParseEquip(equipment);
      
     if (perGroup > 0) perExercise = Math.max(1, muscleGroups.length) * perGroup;
 
@@ -209,10 +242,7 @@ window.VoltaPlan = (function () {
          
          
          
-        if (noEquip) {
-          if (String(w.equipment || '').toLowerCase() !== 'bodyweight') return;
-          if (__peNeedsEquipName(w.name)) return;
-        }
+        if (!__peExerciseAllowed(w.name, w.equipment, eq)) return;
          
         if (difficulty && w.difficulty !== difficulty) {
            
@@ -243,7 +273,7 @@ window.VoltaPlan = (function () {
         (WORKOUT_DB[mg] || []).forEach(function (name) {
           if (seen[name]) return;
            
-          if (noEquip && __peNeedsEquipName(name)) return;
+          if (!__peExerciseAllowed(name, 'Bodyweight', eq)) return;
           seen[name] = true;
           pool.push({
             name: name,
@@ -261,6 +291,13 @@ window.VoltaPlan = (function () {
      
     var result = [];
     var p = seededShuffle(pool, rng);
+    if (!eq.none) {
+      p.sort(function (a, b) {
+        var aEq = String(a.equipment || '').toLowerCase() !== 'bodyweight' ? 0 : 1;
+        var bEq = String(b.equipment || '').toLowerCase() !== 'bodyweight' ? 0 : 1;
+        return aEq - bEq;
+      });
+    }
     if (perGroup > 0) {
        
        
@@ -454,7 +491,13 @@ window.VoltaPlan = (function () {
      
      
     var perGroup = (sessionMinutes >= 45) ? 5 : (sessionMinutes >= 30 ? 4 : 2);
-    var V28_GROUPS = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'];
+    var ALL_GROUPS = ['Chest', 'Back', 'Legs', 'Shoulders', 'Arms', 'Core'];
+    var rawTarget = Array.isArray(user.targetMuscles) && user.targetMuscles.length
+      ? user.targetMuscles
+      : (Array.isArray(survey.target_muscles) && survey.target_muscles.length ? survey.target_muscles : ALL_GROUPS);
+    var V28_GROUPS = ALL_GROUPS.filter(function (g) { return rawTarget.indexOf(g) !== -1; });
+    if (!V28_GROUPS.length) V28_GROUPS = ALL_GROUPS.slice();
+    var focusLabel = V28_GROUPS.length === ALL_GROUPS.length ? 'Full Body' : V28_GROUPS.join(' · ');
      
      
     var planSeed = hashStr(String(user.email || storeSessionEmail() || 'anon') + '|volta-plan|' + generatedAt);
@@ -488,7 +531,7 @@ window.VoltaPlan = (function () {
       var duration = sessionMinutes;
       return {
         day: day.day,
-        focus: 'Full Body',
+        focus: focusLabel,
         muscleGroups: V28_GROUPS.slice(),
         exercises: exercises,
         cardio: cardio,
