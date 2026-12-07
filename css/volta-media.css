@@ -1107,3 +1107,131 @@ body.dark-mode #screen-landing .landing-legal-updated a,
     transform: none !important;
   }
 }
+
+/* Phone-only: remove top-of-site blur effects completely */
+@media (max-width: 900px) {
+  .landing-nav,
+  .landing-topbar,
+  .mobile-topbar,
+  .di-pill,
+  .di-card,
+  #volta-dynamic-island,
+  #volta-dynamic-island *,
+  #screen-landing .landing-nav,
+  #screen-landing .landing-nav::before,
+  #screen-landing .landing-nav::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+    filter: none !important;
+  }
+  .landing-topbar {
+    background: rgba(10, 12, 16, 0.98) !important;
+  }
+  html[data-vfit-theme="light"] .landing-topbar,
+  body.light-mode .landing-topbar {
+    background: rgba(255, 255, 255, 0.98) !important;
+  }
+  .di-pill,
+  .di-card {
+    background: #0b0f19 !important;
+  }
+}
+
+/* Workout detail Static vs Dynamic tag & disabled Rep Counter */
+.wd-eyebrow-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.wd-type-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+.wd-type-badge.is-static {
+  background: rgba(245, 158, 11, 0.14);
+  color: #b45309;
+  border: 1px solid rgba(245, 158, 11, 0.35);
+}
+.wd-type-badge.is-dynamic {
+  background: rgba(19, 102, 255, 0.12);
+  color: #1366ff;
+  border: 1px solid rgba(19, 102, 255, 0.28);
+}
+html[data-vfit-theme="dark"] .wd-type-badge.is-static,
+body.dark-mode .wd-type-badge.is-static {
+  color: #fbbf24;
+  background: rgba(245, 158, 11, 0.18);
+}
+html[data-vfit-theme="dark"] .wd-type-badge.is-dynamic,
+body.dark-mode .wd-type-badge.is-dynamic {
+  color: #60a5fa;
+  background: rgba(59, 130, 246, 0.2);
+}
+.wd-assist-chip.is-disabled-static {
+  opacity: 0.45 !important;
+  cursor: not-allowed !important;
+  filter: grayscale(0.4);
+}
+.wd-static-rep-note {
+  width: 100%;
+  font-size: 0.74rem;
+  color: var(--muted, #64748b);
+  margin-top: 2px;
+}
+
+/* Survey Home Equipment Multi-Select Grid */
+.survey-equip-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+.survey-equip-chip {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 9px;
+  padding: 11px 13px;
+  border-radius: 14px;
+  border: 1.5px solid var(--line, rgba(148, 163, 184, 0.28));
+  background: var(--card, #ffffff);
+  color: var(--text, #0f172a);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+}
+body.lang-ar .survey-equip-chip {
+  text-align: right;
+}
+.survey-equip-chip i {
+  font-size: 0.95rem;
+  color: var(--accent, #1366ff);
+  flex-shrink: 0;
+}
+.survey-equip-chip.selected {
+  background: rgba(19, 102, 255, 0.12);
+  border-color: #1366ff;
+  color: #1366ff;
+}
+.survey-equip-chip.is-none.selected {
+  background: rgba(100, 116, 139, 0.14);
+  border-color: #64748b;
+  color: var(--text, #0f172a);
+}
+.survey-equip-hint {
+  margin-top: 10px;
+  font-size: 0.8rem;
+  color: var(--muted, #64748b);
+  text-align: center;
+}
