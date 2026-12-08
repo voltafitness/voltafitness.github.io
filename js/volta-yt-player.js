@@ -75,11 +75,19 @@
   function apiBase() {
     try {
       var h = window.location.hostname || '';
-      if (window.location.protocol === 'file:' || h === 'volta-aimobile.github.io') {
+      if (window.location.protocol === 'file:' || /\.github\.io$/i.test(h)) {
         return window.VOLTA_VERCEL_VAULT || 'https://volta-aimobile-github-io.vercel.app';
       }
     } catch (e) {}
     return '';
+  }
+
+  function remoteVaultBase() {
+    try {
+      return window.VOLTA_VERCEL_VAULT || 'https://volta-aimobile-github-io.vercel.app';
+    } catch (e) {
+      return 'https://volta-aimobile-github-io.vercel.app';
+    }
   }
 
   function loadPersistedCache() {
@@ -110,6 +118,39 @@
     } catch (e) {}
   }
 
+  function parseSpotifyEmbedClientSide(plId) {
+    var embedUrl = 'https://open.spotify.com/embed/playlist/' + encodeURIComponent(plId);
+    return fetch('https://api.allorigins.win/raw?url=' + encodeURIComponent(embedUrl))
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (html) {
+        if (!html) return null;
+        var m = html.match(/<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/);
+        if (!m) return null;
+        var parsed = JSON.parse(m[1]);
+        var entity = parsed && parsed.props && parsed.props.pageProps && parsed.props.pageProps.state &&
+          parsed.props.pageProps.state.data && parsed.props.pageProps.state.data.entity;
+        var rawList = (entity && Array.isArray(entity.trackList)) ? entity.trackList : [];
+        var tracks = rawList.map(function (t, idx) {
+          var inner = (t && t.itemV2 && t.itemV2.data) || (t && t.track) || t;
+          var title = String((inner && (inner.title || inner.name)) || '').trim();
+          if (!title) return null;
+          var artist = String((inner && inner.subtitle) || '').replace(/\u00a0/g, ' ').trim();
+          var dur = Number(inner && (inner.duration || inner.duration_ms)) || 0;
+          return { index: idx, uid: (inner && inner.uid) || ('tr_' + idx), title: title, artist: artist, durationMs: dur };
+        }).filter(Boolean);
+        if (!tracks.length) return null;
+        var imgs = (entity && entity.visualIdentity && entity.visualIdentity.image) || (entity && entity.images) || [];
+        return {
+          ok: true,
+          name: (entity && (entity.name || entity.title)) || '',
+          artwork: (Array.isArray(imgs) && imgs[0] && imgs[0].url) || '',
+          totalTracks: tracks.length,
+          tracks: tracks
+        };
+      })
+      .catch(function () { return null; });
+  }
+
   function fetchPlaylistTracks(plId, force) {
     if (!plId) return Promise.resolve({ ok: false, tracks: [] });
     if (!force && _plCache[plId] && Array.isArray(_plCache[plId].tracks) && _plCache[plId].tracks.length) {
@@ -125,8 +166,25 @@
     if (_plCache[plId] && _plCache[plId]._promise && !force) {
       return _plCache[plId]._promise;
     }
-    var p = fetch(apiBase() + '/api/spotify/playlist-tracks?id=' + encodeURIComponent(plId))
+    var primaryUrl = apiBase() + '/api/spotify/playlist-tracks?id=' + encodeURIComponent(plId);
+    var p = fetch(primaryUrl)
       .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (data) {
+        if (data && data.ok && Array.isArray(data.tracks) && data.tracks.length) return data;
+        if (!apiBase()) {
+          return fetch(remoteVaultBase() + '/api/spotify/playlist-tracks?id=' + encodeURIComponent(plId))
+            .then(function (r2) { return r2.ok ? r2.json() : null; })
+            .catch(function () { return null; });
+        }
+        return data;
+      })
+      .then(function (data) {
+        if (data && data.ok && Array.isArray(data.tracks) && data.tracks.length) return data;
+        return parseSpotifyEmbedClientSide(plId).then(function (cData) {
+          return (cData && cData.tracks && cData.tracks.length) ? cData : data;
+        });
+      })
       .then(function (data) {
         if (data && data.ok && Array.isArray(data.tracks) && data.tracks.length) {
           var entry = {
@@ -180,16 +238,28 @@
     if (!fresh && _ytCache[key] && (Date.now() - _ytCache[key].ts) < 60000) {
       return Promise.resolve(_ytCache[key].data);
     }
-    var url = apiBase() + '/api/youtube/resolve?title=' + encodeURIComponent(title || '') +
+    var qs = '/api/youtube/resolve?title=' + encodeURIComponent(title || '') +
       '&artist=' + encodeURIComponent(artist || '') +
       (durationMs ? ('&durationMs=' + encodeURIComponent(String(durationMs))) : '') +
       (fresh ? '&fresh=1' : '');
+    var url = apiBase() + qs;
     return fetch(url)
       .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; })
+      .then(function (data) {
+        if (data && data.ok && (data.streamUrl || data.videoId)) return data;
+        if (!apiBase()) {
+          return fetch(remoteVaultBase() + qs)
+            .then(function (r2) { return r2.ok ? r2.json() : null; })
+            .catch(function () { return null; });
+        }
+        return data;
+      })
       .then(function (data) {
         if (data && data.ok && (data.streamUrl || data.videoId)) {
+          var baseUsed = (data.streamUrl && data.streamUrl.indexOf('/api/') === 0) ? (apiBase() || '') : '';
           if (data.streamUrl && data.streamUrl.indexOf('/api/') === 0) {
-            data.streamUrl = apiBase() + data.streamUrl;
+            data.streamUrl = baseUsed + data.streamUrl;
           }
           _ytCache[key] = { ts: Date.now(), data: data };
           return data;
@@ -329,10 +399,33 @@
     } else {
       audio.src = streamUrl;
       audio.load();
-      audio.play().catch(function () {
-        STATE.isPlaying = false;
-        renderIsland();
-      });
+      var playPromise = audio.play();
+      if (playPromise && typeof playPromise.catch === 'function') {
+        playPromise.catch(function (err) {
+          if (!STATE.active || STATE.mode !== 'audio') return;
+          if (err && err.name === 'AbortError') {
+            setTimeout(function () {
+              if (STATE.active && STATE.mode === 'audio') {
+                audio.play().catch(function () {});
+              }
+            }, 120);
+            return;
+          }
+          if (STATE.videoId) {
+            playViaYoutubeIframe(STATE.videoId);
+          } else {
+            STATE.isPlaying = false;
+            renderIsland();
+          }
+        });
+      }
+      var _wdUrl = streamUrl;
+      setTimeout(function () {
+        if (!STATE.active || STATE.mode !== 'audio' || STATE.streamUrl !== _wdUrl) return;
+        if ((audio.readyState === 0 || audio.error) && STATE.videoId) {
+          playViaYoutubeIframe(STATE.videoId);
+        }
+      }, 6500);
     }
   }
 
@@ -1059,6 +1152,11 @@
       window.VoltaMediaHub.nextPlaylist = function () { stepTrack(1); };
       window.VoltaMediaHub.prevPlaylist = function () { stepTrack(-1); };
       window.VoltaMediaHub.closeIsland = closeIsland;
+      var _origHydrate = window.VoltaMediaHub.hydrate;
+      window.VoltaMediaHub.hydrate = function (rootEl) {
+        try { if (typeof _origHydrate === 'function') _origHydrate.apply(this, arguments); } catch (e) {}
+        setTimeout(hydrateAllVisibleCards, 0);
+      };
       window.VoltaMediaHub._ytHooked = true;
     }
 
