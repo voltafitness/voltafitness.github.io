@@ -720,7 +720,7 @@ window.VOLTA_FIREBASE_CONFIG = {
       <p data-ar="هل تحتاج إلى مساعدة أو تريد معرفة كيفية التعامل مع بياناتك واشتراكاتك وطلبات الاسترداد؟ كل التفاصيل موضحة أدناه.">Need help or want to understand how your information, plan access, and refund requests are handled? Everything is listed below.</p>
     </div>
     <div class="landing-legal-grid">
-      <details class="landing-legal-card" open>
+      <details class="landing-legal-card">
         <summary><i class="fa-solid fa-headset"></i> <span data-ar="الدعم الفني">Support</span></summary>
         <p><span data-ar="لاستفسارات الحساب أو الدخول أو الفوترة أو الإلغاء أو الاسترداد، راسلنا عبر البريد الإلكتروني ">For account, access, billing, cancellation, or refund questions, email </span><a href="mailto:cosmaquest2026@gmail.com">cosmaquest2026@gmail.com</a><span data-ar=" أو اتصل على "> or call </span><a href="tel:01094090947">01094090947</a><span data-ar=". أرفق البريد المستخدم لحسابك في فولتا ووصفاً موجزاً للمشكلة، ولا ترسل كلمة المرور أو بيانات البطاقة البنكية كاملة أبداً.">. Include the email used for your Volta account and a short description of the issue. Never send your password or full payment-card details.</span></p>
       </details>
@@ -1191,12 +1191,13 @@ window.VOLTA_FIREBASE_CONFIG = {
         <div class="diet-catalog-bar" id="diet-catalog-bar">
           <div class="diet-search-wrap">
             <i class="fa-solid fa-magnifying-glass"></i>
-            <input type="search" id="diet-catalog-search" placeholder="Search meals (e.g. Koshari, Ful, Molokhia)..." data-ar-ph="ابحث عن وجبة (كشري، فول، ملوخية...)" oninput="onDietCatalogSearch(this.value)" />
+            <input type="search" id="diet-catalog-search" placeholder="Search meals (e.g. Koshari, Pasta, Sushi)..." data-ar-ph="ابحث عن وجبة (كشري، باستا، سوشي...)" oninput="onDietCatalogSearch(this.value)" />
           </div>
-          <button type="button" class="diet-cuisine-chip" id="diet-egypt-btn" onclick="toggleEgyptianMealsBrowse()">
-            <i class="fa-solid fa-bowl-food"></i> <span data-ar="الوجبات المصرية">Egyptian Meals</span>
+          <button type="button" class="diet-cuisine-chip" id="diet-egypt-btn" onclick="toggleCountryMealsPicker()">
+            <i class="fa-solid fa-earth-americas"></i> <span id="diet-country-btn-lbl" data-ar="أكلات الدول">Country Foods</span> <i class="fa-solid fa-chevron-down" style="font-size:.72rem;margin-inline-start:2px;"></i>
           </button>
         </div>
+        <div id="diet-country-list" class="diet-country-list" style="display:none;"></div>
         <div id="diet-meals" class="diet-grid">Loading meals...</div>
       </div>
       <div class="panel">
@@ -2192,7 +2193,7 @@ window.VOLTA_FIREBASE_CONFIG = {
 <script defer src="vendor/leaflet/leaflet.js"></script>
 <script defer src="vendor/tesseract/tesseract.min.js?v=20261012-1"></script>
 
-<script defer src="js/db.js?v=20261016-1"></script>
+<script defer src="js/db.js?v=20261208-1"></script>
 <script defer src="js/volta-schemas.js"></script>
 <script defer src="js/data/meals.js"></script>
 <script defer src="js/data/meals-countries.js?v=20261016-1"></script>   
@@ -2202,7 +2203,7 @@ window.VOLTA_FIREBASE_CONFIG = {
 <script defer src="js/data/meals-snacks-v64.js?v=20261202-3"></script>
 <script defer src="js/meal-engine.js?v=20261203-1"></script>
 <script defer src="js/data/recipe-ar.js?v=20261202-4"></script>
-<script defer src="js/data/workouts.js"></script>
+<script defer src="js/data/workouts.js?v=20261208-1"></script>
 <script defer src="js/data/workouts-v60.js"></script>
 <script defer src="js/tflite-detector.js"></script>
 <script defer src="js/food-model.js"></script>
