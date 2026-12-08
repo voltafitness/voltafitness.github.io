@@ -7575,10 +7575,17 @@ function buildDeTopUpPool(muscleGroups, existingNames) {
   const noEquip = userHasNoEquipment();
   const _uEq = (typeof currentUser === 'function' && currentUser()) || {};
   const _eqRaw = String((_uEq.survey && _uEq.survey.equipment) || '').toLowerCase();
-  const _hasDb = !noEquip && /dumbbell|kettlebell|\bdb\b|\bkb\b|دمبل|كيتل/.test(_eqRaw);
+  const _hasDb = !noEquip && /dumbbell|\bdb\b|دمبل/.test(_eqRaw);
+  const _hasKb = !noEquip && /kettlebell|\bkb\b|كيتل/.test(_eqRaw);
   const _hasBands = !noEquip && /band|أحزمة|حزام/.test(_eqRaw);
   const _hasBarbell = !noEquip && /barbell|بار/.test(_eqRaw);
   const _hasPullup = !noEquip && /pull[- ]?up|chin[- ]?up|عقلة/.test(_eqRaw);
+  const _hasMat = !noEquip && /mat|yoga|سجادة/.test(_eqRaw);
+  const _hasRope = !noEquip && /rope|حبل/.test(_eqRaw);
+  const _hasBench = !noEquip && /bench|بنش/.test(_eqRaw);
+  const _hasBars = !noEquip && /push[- ]?up\s*bar|مقابض/.test(_eqRaw);
+  const _hasRoller = !noEquip && /ab\s*roller|wheel|عجلة/.test(_eqRaw);
+  const _hasBall = !noEquip && /stability\s*ball|swiss\s*ball|كرة/.test(_eqRaw);
   const _hasMachine = !noEquip && /machine|cable|full gym|gym/.test(_eqRaw);
   const _allowedForHomeEq = (name, dbEq) => {
     const e = String(dbEq || 'Bodyweight').toLowerCase();
@@ -7586,8 +7593,16 @@ function buildDeTopUpPool(muscleGroups, existingNames) {
     if (noEquip) return e === 'bodyweight' && !needsBar;
     if (e === 'bodyweight') return !needsBar || _hasPullup;
     if (e === 'dumbbell') return _hasDb;
+    if (e === 'kettlebell') return _hasKb || _hasDb;
     if (e === 'bands') return _hasBands;
     if (e === 'barbell') return _hasBarbell;
+    if (e === 'pull-up bar') return _hasPullup;
+    if (e === 'yoga mat') return _hasMat;
+    if (e === 'jump rope') return _hasRope;
+    if (e === 'adjustable bench') return _hasBench;
+    if (e === 'push-up bars') return _hasBars;
+    if (e === 'ab roller') return _hasRoller;
+    if (e === 'stability ball') return _hasBall;
     if (e === 'machine') return _hasMachine;
     return false;
   };
@@ -15344,7 +15359,81 @@ async function maybeShowGeminiMeals() {
 window.maybeShowGeminiMeals = maybeShowGeminiMeals;
 
 let __dietEgyptBrowseOn = false;
+let __dietSelectedCountry = '';
+let __dietCountryPickerOpen = false;
 let __dietSearchQuery = '';
+
+const DIET_COUNTRY_AR = {
+  All: 'كل الدول',
+  Egyptian: 'مصر',
+  Levantine: 'الشام',
+  Gulf: 'الخليج',
+  Maghrebi: 'المغرب العربي',
+  Italian: 'إيطاليا',
+  Mexican: 'المكسيك',
+  Indian: 'الهند',
+  Japanese: 'اليابان',
+  Korean: 'كوريا',
+  Chinese: 'الصين',
+  Turkish: 'تركيا',
+  Greek: 'اليونان',
+  American: 'أمريكا',
+  French: 'فرنسا',
+  Spanish: 'إسبانيا',
+  Thai: 'تايلاند',
+  Vietnamese: 'فيتنام',
+  Indonesian: 'إندونيسيا',
+  Filipino: 'الفلبين',
+  Pakistani: 'باكستان',
+  Persian: 'إيران',
+  Brazilian: 'البرازيل',
+  British: 'بريطانيا',
+  German: 'ألمانيا',
+  'Eastern European': 'شرق أوروبا',
+  EastAfrican: 'شرق أفريقيا',
+  WestAfrican: 'غرب أفريقيا',
+  International: 'عالمي'
+};
+
+function getAvailableDietCountries() {
+  const seen = Object.create(null);
+  const out = [];
+  const push = (k) => {
+    const key = String(k || '').trim();
+    if (!key || seen[key]) return;
+    seen[key] = true;
+    out.push(key);
+  };
+  if (window.VOLTA_COUNTRY_MEALS) Object.keys(window.VOLTA_COUNTRY_MEALS).forEach(push);
+  if (window.VOLTA_COUNTRY_MEALS_V60) Object.keys(window.VOLTA_COUNTRY_MEALS_V60).forEach(push);
+  if (!seen.Egyptian) push('Egyptian');
+  return out;
+}
+
+function getCountryMealsPool(countryKey) {
+  if (!countryKey || countryKey === 'All') return getAllMealsSearchPool();
+  if (countryKey === 'Egyptian') return getEgyptianMealsPool();
+  const seen = Object.create(null);
+  const out = [];
+  const add = function (m) {
+    if (!m || !m.name) return;
+    const key = String(m.nameEn || m.name).toLowerCase().trim();
+    if (!key || seen[key]) return;
+    seen[key] = true;
+    if (!m.cuisine) m.cuisine = countryKey;
+    out.push(m);
+  };
+  if (window.VOLTA_COUNTRY_MEALS && Array.isArray(window.VOLTA_COUNTRY_MEALS[countryKey])) {
+    window.VOLTA_COUNTRY_MEALS[countryKey].forEach(add);
+  }
+  if (window.VOLTA_COUNTRY_MEALS_V60 && Array.isArray(window.VOLTA_COUNTRY_MEALS_V60[countryKey])) {
+    window.VOLTA_COUNTRY_MEALS_V60[countryKey].forEach(add);
+  }
+  getAllMealsSearchPool().forEach(function (m) {
+    if (String(m.cuisine || '').toLowerCase() === countryKey.toLowerCase()) add(m);
+  });
+  return out;
+}
 
 function getEgyptianMealsPool() {
   const seen = Object.create(null);
@@ -15358,6 +15447,9 @@ function getEgyptianMealsPool() {
   };
   if (Array.isArray(window.VOLTA_EGYPTIAN_DRIVE_200)) window.VOLTA_EGYPTIAN_DRIVE_200.forEach(add);
   if (Array.isArray(window.VOLTA_EGYPTIAN_TRADITIONAL_200)) window.VOLTA_EGYPTIAN_TRADITIONAL_200.forEach(add);
+  if (window.VOLTA_COUNTRY_MEALS && Array.isArray(window.VOLTA_COUNTRY_MEALS.Egyptian)) {
+    window.VOLTA_COUNTRY_MEALS.Egyptian.forEach(add);
+  }
   if (window.VOLTA_COUNTRY_MEALS_V60 && Array.isArray(window.VOLTA_COUNTRY_MEALS_V60.Egyptian)) {
     window.VOLTA_COUNTRY_MEALS_V60.Egyptian.forEach(add);
   }
@@ -15370,27 +15462,81 @@ function getEgyptianMealsPool() {
 function getAllMealsSearchPool() {
   const seen = Object.create(null);
   const out = [];
-  const add = function (m) {
+  const add = function (m, cuisineHint) {
     if (!m || !m.name) return;
     const key = String(m.nameEn || m.name).toLowerCase().trim();
     if (!key || seen[key]) return;
     seen[key] = true;
+    if (cuisineHint && !m.cuisine) m.cuisine = cuisineHint;
     out.push(m);
   };
-  getEgyptianMealsPool().forEach(add);
-  if (window.VoltaMealEngine && typeof VoltaMealEngine.allMeals === 'function') {
-    try { VoltaMealEngine.allMeals().forEach(add); } catch (e) {}
+  getEgyptianMealsPool().forEach(m => add(m, 'Egyptian'));
+  if (window.VOLTA_COUNTRY_MEALS) {
+    Object.keys(window.VOLTA_COUNTRY_MEALS).forEach(c => {
+      (window.VOLTA_COUNTRY_MEALS[c] || []).forEach(m => add(m, c));
+    });
   }
-  if (Array.isArray(MEALS_DB)) MEALS_DB.forEach(add);
-  if (Array.isArray(MEALS)) MEALS.forEach(add);
+  if (window.VOLTA_COUNTRY_MEALS_V60) {
+    Object.keys(window.VOLTA_COUNTRY_MEALS_V60).forEach(c => {
+      (window.VOLTA_COUNTRY_MEALS_V60[c] || []).forEach(m => add(m, c));
+    });
+  }
+  if (window.VoltaMealEngine && typeof VoltaMealEngine.allMeals === 'function') {
+    try { VoltaMealEngine.allMeals().forEach(m => add(m)); } catch (e) {}
+  }
+  if (Array.isArray(MEALS_DB)) MEALS_DB.forEach(m => add(m));
+  if (Array.isArray(MEALS)) MEALS.forEach(m => add(m));
   return out;
+}
+
+function renderDietCountryPicker() {
+  const box = document.getElementById('diet-country-list');
+  if (!box) return;
+  box.style.display = __dietCountryPickerOpen ? 'flex' : 'none';
+  if (!__dietCountryPickerOpen) return;
+  const ar = (store.lang === 'ar');
+  const countries = ['All'].concat(getAvailableDietCountries());
+  box.innerHTML = countries.map(function (c) {
+    const active = (__dietSelectedCountry === c) || (!__dietSelectedCountry && c === 'All' && __dietEgyptBrowseOn);
+    const label = ar ? (DIET_COUNTRY_AR[c] || c) : (c === 'All' ? 'All Countries' : c);
+    const escC = String(c).replace(/'/g, "\\'");
+    return `<button type="button" class="diet-country-pill ${active ? 'active' : ''}" onclick="selectDietCountry('${escC}')">${label}</button>`;
+  }).join('');
+}
+
+function toggleCountryMealsPicker() {
+  __dietCountryPickerOpen = !__dietCountryPickerOpen;
+  renderDietCountryPicker();
+}
+
+function selectDietCountry(countryKey) {
+  if (__dietSelectedCountry === countryKey && countryKey !== 'All') {
+    __dietSelectedCountry = '';
+    __dietEgyptBrowseOn = false;
+  } else {
+    __dietSelectedCountry = countryKey;
+    __dietEgyptBrowseOn = true;
+  }
+  __dietCountryPickerOpen = false;
+  renderDietCountryPicker();
+  renderFilteredDietCatalog();
 }
 
 function renderFilteredDietCatalog() {
   const q = String(__dietSearchQuery || '').trim().toLowerCase();
+  const ar = (store.lang === 'ar');
   const btn = document.getElementById('diet-egypt-btn');
-  if (btn) btn.classList.toggle('active', !!__dietEgyptBrowseOn);
-  if (!q && !__dietEgyptBrowseOn) {
+  const lbl = document.getElementById('diet-country-btn-lbl');
+  const activeCountry = __dietSelectedCountry || (__dietEgyptBrowseOn ? 'All' : '');
+  if (btn) btn.classList.toggle('active', !!activeCountry || __dietCountryPickerOpen);
+  if (lbl) {
+    if (activeCountry) {
+      lbl.textContent = ar ? (DIET_COUNTRY_AR[activeCountry] || activeCountry) : (activeCountry === 'All' ? 'All Countries' : activeCountry);
+    } else {
+      lbl.textContent = ar ? 'أكلات الدول' : 'Country Foods';
+    }
+  }
+  if (!q && !activeCountry) {
     try {
       const rec = geminiMealsToday() || buildEngineMealRecord(false);
       if (rec && rec.meals && rec.meals.length) {
@@ -15402,7 +15548,7 @@ function renderFilteredDietCatalog() {
     renderDiet();
     return;
   }
-  const sourcePool = __dietEgyptBrowseOn ? getEgyptianMealsPool() : getAllMealsSearchPool();
+  const sourcePool = activeCountry ? getCountryMealsPool(activeCountry) : getAllMealsSearchPool();
   const matches = q
     ? sourcePool.filter(function (m) {
         const hay = [
@@ -15415,14 +15561,13 @@ function renderFilteredDietCatalog() {
   if (!matches.length) {
     const panel = document.getElementById('diet-meals');
     if (panel) {
-      const ar = (store.lang === 'ar');
       panel.innerHTML = '<div class="gemini-meal-src"><span class="gemini-meal-caption">' +
         (ar ? 'لم يتم العثور على وجبات مطابقة. جرّب كلمة أخرى.' : 'No matching meals found. Try another search term.') +
         '</span></div>';
     }
     return;
   }
-  renderDietMealsCards(matches.slice(0, 24), { gemini: true, catalog: true });
+  renderDietMealsCards(matches.slice(0, 24), { gemini: true, catalog: true, country: activeCountry || undefined });
 }
 
 function onDietCatalogSearch(val) {
@@ -15431,11 +15576,12 @@ function onDietCatalogSearch(val) {
 }
 
 function toggleEgyptianMealsBrowse() {
-  __dietEgyptBrowseOn = !__dietEgyptBrowseOn;
-  renderFilteredDietCatalog();
+  toggleCountryMealsPicker();
 }
 window.onDietCatalogSearch = onDietCatalogSearch;
 window.toggleEgyptianMealsBrowse = toggleEgyptianMealsBrowse;
+window.toggleCountryMealsPicker = toggleCountryMealsPicker;
+window.selectDietCountry = selectDietCountry;
 
  
  
@@ -17243,7 +17389,19 @@ function getAllWorkoutDatabase() {
     { name: 'Hamstring Leg Curl', cat: 'Legs', muscle: 'Hamstrings', met: 5.0, w: 35 }
   ].forEach(function (i) { addEx(i.name, i.cat, i.muscle, i.met, i.w, 'fa-dumbbell'); });
 
-  // 3. From SPORTS
+  // 3. From WORKOUTS_DB / window.VOLTA_WORKOUT_SEED (includes all home-equipment workouts)
+  var seedLists = [];
+  if (typeof WORKOUTS_DB !== 'undefined' && Array.isArray(WORKOUTS_DB)) seedLists.push(WORKOUTS_DB);
+  if (typeof window !== 'undefined' && Array.isArray(window.VOLTA_WORKOUT_SEED)) seedLists.push(window.VOLTA_WORKOUT_SEED);
+  seedLists.forEach(function (arr) {
+    arr.forEach(function (w) {
+      if (!w || !w.name) return;
+      var defW = /barbell/i.test(w.equipment || '') ? 40 : (/dumbbell|kettlebell/i.test(w.equipment || '') ? 12 : 0);
+      addEx(w.name, w.muscleGroup || 'General', (w.muscleGroup || 'General') + (w.equipment ? ' · ' + w.equipment : ''), w.met || 6.0, defW, w.muscleGroup === 'Cardio' ? 'fa-person-running' : 'fa-dumbbell');
+    });
+  });
+
+  // 4. From SPORTS
   if (typeof SPORTS !== 'undefined' && Array.isArray(SPORTS)) {
     SPORTS.forEach(function (s) {
       addEx(s.name, 'Sport / Cardio', s.muscle || 'Cardio & Conditioning', s.met || 7.0, 0, 'fa-person-running');

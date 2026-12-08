@@ -177,7 +177,7 @@
 
   function resolveYoutubeTrack(title, artist, durationMs, fresh) {
     var key = (title || '') + '|||' + (artist || '') + '|||' + (durationMs || 0);
-    if (!fresh && _ytCache[key] && (Date.now() - _ytCache[key]._ts) < 60000) {
+    if (!fresh && _ytCache[key] && (Date.now() - _ytCache[key].ts) < 60000) {
       return Promise.resolve(_ytCache[key].data);
     }
     var url = apiBase() + '/api/youtube/resolve?title=' + encodeURIComponent(title || '') +
@@ -686,7 +686,7 @@
     }).join('');
   }
 
-  function hydrateCardWithTracks(card, plId) {
+  function hydrateCardWithTracks(card, plId, force) {
     if (!card || !plId) return;
     hideSpotifyPreviewEmbed(card);
     var box = card.querySelector('.sp-track-list');
@@ -698,7 +698,7 @@
         (isAr() ? 'جاري فحص أغاني القائمة...' : 'Checking songs in playlist...') + '</div>';
       card.appendChild(box);
     }
-    fetchPlaylistTracks(plId).then(function (res) {
+    fetchPlaylistTracks(plId, !!force).then(function (res) {
       renderPlaylistCardTracks(card, res, plId);
     });
   }
@@ -1079,7 +1079,7 @@
           document.querySelectorAll('#profile-spotify-slot .sp-prof-card, #music-grid .music-playlist-card, #session-playlist-container .volta-sp-slot').forEach(function (c) {
             c.setAttribute('data-yt-observed', '1');
           });
-          hydrateAllVisibleCards();
+          setTimeout(hydrateAllVisibleCards, 0);
         }
       });
       window._voltaYtObs.observe(obsTarget, { childList: true, subtree: true });

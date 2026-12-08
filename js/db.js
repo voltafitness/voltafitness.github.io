@@ -269,6 +269,18 @@ const VoltaDB = (function () {
             await put('settings', { key: 'workout_seed_v60', value: window.VOLTA_WORKOUT_SEED_V60.length });
             console.log('[VoltaDB] v60 workouts seeded.');
           }
+          const homeEqSeeded = await getById('settings', 'workout_seed_home_equip_v1');
+          if ((!homeEqSeeded || !homeEqSeeded.value) && window.VOLTA_WORKOUT_SEED && window.VOLTA_WORKOUT_SEED.length) {
+            const existingW = await getAll('workouts');
+            const haveW = {};
+            (existingW || []).forEach(function (w) { haveW[String(w.name || '').toLowerCase()] = 1; });
+            const freshHome = window.VOLTA_WORKOUT_SEED.filter(function (w) { return !haveW[String(w.name || '').toLowerCase()]; });
+            if (freshHome.length) {
+              console.log('[VoltaDB] Seeding ' + freshHome.length + ' home-equipment workouts...');
+              await bulkPut('workouts', freshHome);
+            }
+            await put('settings', { key: 'workout_seed_home_equip_v1', value: window.VOLTA_WORKOUT_SEED.length });
+          }
         }
       } catch (e) { console.warn('[VoltaDB] v60 workout seed skipped:', e); }
 

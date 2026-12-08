@@ -397,10 +397,14 @@
     renderProfilePlaylists();
     try { if (typeof renderMusicPanel === 'function') renderMusicPanel(); } catch (err) {}
     try {
-      if (window.VoltaYtPlayer && typeof VoltaYtPlayer.fetchPlaylistTracks === 'function') {
-        VoltaYtPlayer.fetchPlaylistTracks(parsed.id, true).then(function () {
-          try { VoltaYtPlayer.hydrate(); } catch (errH) {}
-        });
+      if (window.VoltaYtPlayer) {
+        if (typeof VoltaYtPlayer.retryPlaylist === 'function') {
+          setTimeout(function () { try { VoltaYtPlayer.retryPlaylist(parsed.id); } catch (errH) {} }, 40);
+        } else if (typeof VoltaYtPlayer.fetchPlaylistTracks === 'function') {
+          VoltaYtPlayer.fetchPlaylistTracks(parsed.id, true).then(function () {
+            try { VoltaYtPlayer.hydrate(); } catch (errH) {}
+          });
+        }
       }
     } catch (errYt) {}
     toast(isAr() ? 'تمت إضافة القائمة — جاري جلب الأغاني...' : 'Playlist added — scanning songs...', 'success');

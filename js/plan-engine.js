@@ -187,12 +187,17 @@ window.VoltaPlan = (function () {
     return {
       none: none,
       raw: t,
-      dumbbell: !none && /dumbbell|kettlebell|\bdb\b|\bkb\b|دمبل|كيتل/.test(t),
+      dumbbell: !none && /dumbbell|\bdb\b|دمبل/.test(t),
+      kettlebell: !none && /kettlebell|\bkb\b|كيتل/.test(t),
       bands: !none && /band|أحزمة|حزام/.test(t),
       barbell: !none && /barbell|بار/.test(t),
       pullup: !none && /pull[- ]?up|chin[- ]?up|عقلة/.test(t),
       bench: !none && /bench|بنش/.test(t),
+      yogaMat: !none && /mat|yoga|سجادة/.test(t),
       jumpRope: !none && /rope|حبل/.test(t),
+      pushupBars: !none && /push[- ]?up\s*bar|مقابض/.test(t),
+      abRoller: !none && /ab\s*roller|wheel|عجلة/.test(t),
+      stabilityBall: !none && /stability\s*ball|swiss\s*ball|كرة/.test(t),
       machine: !none && /machine|cable|full gym|gym/.test(t)
     };
   }
@@ -208,8 +213,16 @@ window.VoltaPlan = (function () {
       return true;
     }
     if (e === 'dumbbell') return eq.dumbbell;
+    if (e === 'kettlebell') return eq.kettlebell || eq.dumbbell;
     if (e === 'bands') return eq.bands;
     if (e === 'barbell') return eq.barbell;
+    if (e === 'pull-up bar') return eq.pullup;
+    if (e === 'yoga mat') return eq.yogaMat;
+    if (e === 'jump rope') return eq.jumpRope;
+    if (e === 'adjustable bench') return eq.bench;
+    if (e === 'push-up bars') return eq.pushupBars;
+    if (e === 'ab roller') return eq.abRoller;
+    if (e === 'stability ball') return eq.stabilityBall;
     if (e === 'machine') return eq.machine;
     return false;
   }

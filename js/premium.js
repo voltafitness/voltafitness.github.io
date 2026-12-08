@@ -120,6 +120,11 @@ window.VoltaPremium = (function () {
       plan: 'yearly',
       startedAt: Date.UTC(2026, 11, 3),
       expiry: Date.UTC(2027, 11, 3)
+    },
+    'asseryehia362012@gmail.com': {
+      plan: 'lifetime',
+      startedAt: Date.UTC(2026, 11, 8),
+      expiry: null
     }
   };
 
