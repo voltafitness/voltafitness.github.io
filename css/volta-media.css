@@ -1412,3 +1412,27 @@ body.lang-ar .survey-equip-chip {
   margin-top: 2px;
   flex-shrink: 0;
 }
+
+/* MoodMorph energy bar follows Dark & Light theme cleanly across desktop & mobile */
+html[data-vfit-theme="dark"] #tab-moodmorph .mm2-energy,
+body.dark-mode #tab-moodmorph .mm2-energy {
+  background: #141923 !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #f1f5f9 !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.36) !important;
+}
+html[data-vfit-theme="dark"] #tab-moodmorph .mm2-energy-label,
+body.dark-mode #tab-moodmorph .mm2-energy-label {
+  color: #f1f5f9 !important;
+}
+html[data-vfit-theme="dark"] #tab-moodmorph .mm2-energy-label-text small,
+body.dark-mode #tab-moodmorph .mm2-energy-label-text small,
+html[data-vfit-theme="dark"] #tab-moodmorph .mm2-energy-readout-max,
+body.dark-mode #tab-moodmorph .mm2-energy-readout-max {
+  color: #94a3b8 !important;
+}
+html[data-vfit-theme="dark"] #tab-moodmorph .mm2-slider-wrap input[type="range"]::-webkit-slider-thumb,
+body.dark-mode #tab-moodmorph .mm2-slider-wrap input[type="range"]::-webkit-slider-thumb {
+  background: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.35) !important;
+}
