@@ -29,7 +29,14 @@ module.exports = async function handler(req, res) {
       fwdHeaders['Range'] = req.headers.range;
     }
 
-    const upstream = await fetch(target, { headers: fwdHeaders, signal: AbortSignal.timeout(20000) });
+    const ac = new AbortController();
+    const connectTimer = setTimeout(() => { try { ac.abort(); } catch (_e) {} }, 15000);
+    let upstream;
+    try {
+      upstream = await fetch(target, { headers: fwdHeaders, signal: ac.signal });
+    } finally {
+      clearTimeout(connectTimer);
+    }
     const ctype = upstream.headers.get('content-type') || 'audio/mp4';
 
     if (/mpegurl/i.test(ctype) || /\.m3u8(\?|$)/i.test(target)) {

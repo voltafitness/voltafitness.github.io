@@ -130,7 +130,7 @@ async function resolveStrictOfficialSoundCloud(title, artist, targetDurSec) {
       if (!titleHit || !artistHit) return false;
       if (targetDurSec > 20) {
         const scDurSec = Math.round(t.duration / 1000);
-        if (Math.abs(scDurSec - targetDurSec) > 10) return false;
+        if (Math.abs(scDurSec - targetDurSec) > 25) return false;
       }
       return true;
     });
