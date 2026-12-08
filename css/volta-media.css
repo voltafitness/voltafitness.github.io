@@ -1235,3 +1235,42 @@ body.lang-ar .survey-equip-chip {
   color: var(--muted, #64748b);
   text-align: center;
 }
+
+/* All-countries food picker in Diet tab */
+.diet-country-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px;
+  margin-top: 10px;
+  border-radius: 14px;
+  background: var(--bg, #f8fafc);
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.28));
+}
+.diet-country-pill {
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.35));
+  background: var(--card, #ffffff);
+  color: var(--text, #0f172a);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.diet-country-pill.active {
+  background: var(--accent, #1366ff);
+  border-color: var(--accent, #1366ff);
+  color: #ffffff;
+}
+
+/* Align VOLTA PREMIUM and INBODY SCAN headings lower with their icons */
+.vp-home-head > div,
+.inbody-card .inbody-head > div {
+  padding-top: 8px;
+}
+.vp-home-head h3,
+.inbody-card .inbody-head h3 {
+  margin: 4px 0 2px !important;
+  line-height: 1.2 !important;
+}
