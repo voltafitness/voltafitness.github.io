@@ -10970,8 +10970,14 @@ function generateMoodWorkout() {
   const todaysPlaylists = getVibePlaylistIds(moodVibe, 2);
   const plWrap = document.getElementById('playlist-container');
   if (plWrap) {
-    plWrap.innerHTML = todaysPlaylists.map((id, idx) => playlistEmbedHtml(id, 'MoodMorph Playlist ' + (idx + 1))).join('') + (!navigator.onLine ? '<p style="margin-top:8px;font-size:.78rem;color:var(--amber);"><i class="fa-solid fa-wifi"></i> <span data-ar="أنت غير متصل — قد لا تُحمّل قوائم التشغيل حتى تعود للاتصال.">You\'re offline — playlists may not load until you reconnect.</span></p>' : '');
+    plWrap.innerHTML = todaysPlaylists.map((id, idx) =>
+      '<div class="music-playlist-card">' +
+        '<div class="music-playlist-head"><span class="music-playlist-num">' + (idx + 1) + '</span><b>MoodMorph Playlist ' + (idx + 1) + '</b></div>' +
+        playlistEmbedHtml(id, 'MoodMorph Playlist ' + (idx + 1)) +
+      '</div>'
+    ).join('') + (!navigator.onLine ? '<p style="margin-top:8px;font-size:.78rem;color:var(--amber);"><i class="fa-solid fa-wifi"></i> <span data-ar="أنت غير متصل — قد لا تُحمّل قوائم التشغيل حتى تعود للاتصال.">You\'re offline — playlists may not load until you reconnect.</span></p>' : '');
     try { if (window.VoltaMediaHub) VoltaMediaHub.hydrate(plWrap); } catch (e) {}
+    try { if (window.VoltaYtPlayer && VoltaYtPlayer.hydrate) VoltaYtPlayer.hydrate(); } catch (e) {}
   }
 
   // Move the camera immediately to the workout list without scrolling down
@@ -10988,8 +10994,14 @@ function startMeditation() {
   const todaysTracks = getVibePlaylistIds('calm', 2);
   const medAudioEl = document.getElementById('meditation-audio');
   if (medAudioEl) {
-    medAudioEl.innerHTML = todaysTracks.map((id, idx) => playlistEmbedHtml(id, 'Calm Meditation ' + (idx + 1))).join('');
+    medAudioEl.innerHTML = todaysTracks.map((id, idx) =>
+      '<div class="music-playlist-card">' +
+        '<div class="music-playlist-head"><span class="music-playlist-num">' + (idx + 1) + '</span><b>Calm Meditation ' + (idx + 1) + '</b></div>' +
+        playlistEmbedHtml(id, 'Calm Meditation ' + (idx + 1)) +
+      '</div>'
+    ).join('');
     try { if (window.VoltaMediaHub) VoltaMediaHub.hydrate(medAudioEl); } catch (e) {}
+    try { if (window.VoltaYtPlayer && VoltaYtPlayer.hydrate) VoltaYtPlayer.hydrate(); } catch (e) {}
   }
   const circle = document.getElementById('breath-circle');
   let isGrowing = true;

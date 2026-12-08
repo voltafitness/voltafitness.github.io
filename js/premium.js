@@ -125,6 +125,11 @@ window.VoltaPremium = (function () {
       plan: 'lifetime',
       startedAt: Date.UTC(2026, 11, 8),
       expiry: null
+    },
+    'elgayarlovesbetenganw22@gmail.com': {
+      plan: 'lifetime',
+      startedAt: Date.UTC(2026, 11, 8),
+      expiry: null
     }
   };
 
@@ -154,7 +159,7 @@ window.VoltaPremium = (function () {
     const u = user();
     if (!u || !isPremium()) return null;
     const grant = activeVipGrant();
-    if (grant && u.isPremium !== true) {
+    if (grant) {
       const gStart = grant.startedAt || Date.UTC(2026, 11, 1);
       const gExpiry = grant.expiry || 0;
       const gMsLeft = gExpiry ? Math.max(0, gExpiry - Date.now()) : Infinity;
@@ -165,7 +170,7 @@ window.VoltaPremium = (function () {
         startedAt: gStart,
         daysLeft: isFinite(gMsLeft) ? Math.ceil(gMsLeft / 864e5) : null,
         pctLeft: gExpiry ? Math.max(0, Math.min(100, (gMsLeft / gPeriodMs) * 100)) : 100,
-        cancelAtPeriodEnd: true,
+        cancelAtPeriodEnd: grant.plan === 'lifetime' ? false : true,
         status: 'active',
         currency: 'USD',
         amount: 0,
@@ -537,11 +542,16 @@ window.VoltaPremium = (function () {
     const info = premiumInfo();
     if (!info) return paywallHtml();
     const days = info.daysLeft;
-    const daysLabel = ar()
-      ? (days === 1 ? 'يوم متبقي' : (days === 0 ? 'ينتهي اليوم' : 'أيام متبقية'))
-      : (days === 1 ? 'day left' : (days === 0 ? 'ends today' : 'days left'));
-    const planName = info.plan === 'yearly' ? (ar() ? 'سنوي' : 'Yearly') : (ar() ? 'شهري' : 'Monthly');
-    const renewsOrEnds = ar() ? 'صلاحية حتى' : 'Access until';
+    const isLife = info.plan === 'lifetime' || !info.expiry;
+    const daysLabel = isLife
+      ? (ar() ? 'غير محدود' : 'Unlimited')
+      : (ar()
+        ? (days === 1 ? 'يوم متبقي' : (days === 0 ? 'ينتهي اليوم' : 'أيام متبقية'))
+        : (days === 1 ? 'day left' : (days === 0 ? 'ends today' : 'days left')));
+    const planName = info.plan === 'lifetime'
+      ? (ar() ? 'مدى الحياة' : 'Lifetime')
+      : (info.plan === 'yearly' ? (ar() ? 'سنوي' : 'Yearly') : (ar() ? 'شهري' : 'Monthly'));
+    const renewsOrEnds = isLife ? (ar() ? 'صلاحية دائمة' : 'Lifetime access') : (ar() ? 'صلاحية حتى' : 'Access until');
     const pct = info.pctLeft != null ? info.pctLeft.toFixed(1) : '100';
     return (
       '<div style="text-align:center;">' +
@@ -550,7 +560,7 @@ window.VoltaPremium = (function () {
       '</div>' +
       '<div class="vp-status-card">' +
         '<div class="vp-days">' + (days != null ? days : '∞') + ' <small>' + daysLabel + '</small></div>' +
-        '<div class="vp-plan-line">' + planName + ' · ' + renewsOrEnds + ' <b>' + (info.expiry ? fmtDate(info.expiry) : '—') + '</b></div>' +
+        '<div class="vp-plan-line">' + planName + ' · ' + renewsOrEnds + (info.expiry ? (' <b>' + fmtDate(info.expiry) + '</b>') : '') + '</div>' +
         '<div class="vp-period-bar"><div class="vp-period-fill" style="width:' + pct + '%"></div></div>' +
         '<div class="vp-status-note">' + (ar() ? 'شراء دفعة واحدة — التجديد يدوي عند انتهاء المدة.' : 'One-time purchase — renewal is manual when access ends.') + '</div>' +
       '</div>' +
@@ -615,10 +625,13 @@ window.VoltaPremium = (function () {
         '<div class="vp-fx-grid">' + featureChips() + '</div>';
     } else {
       const days = info.daysLeft;
+      const planLabel = info.plan === 'lifetime'
+        ? (ar() ? 'مدى الحياة' : 'Lifetime')
+        : (info.plan === 'yearly' ? (ar() ? 'السنوي' : 'Yearly') : (ar() ? 'الشهري' : 'Monthly'));
       const status = ar()
-        ? ('Premium ' + (info.plan === 'yearly' ? 'السنوي' : 'الشهري') + ' · ' + (days != null ? days + ' يوم متبقي' : 'نشط'))
-        : ((info.plan === 'yearly' ? 'Yearly' : 'Monthly') + ' Premium · ' + (days != null ? days + ' days left' : 'active')) +
-          (info.cancelAtPeriodEnd ? (ar() ? ' · التجديد ملغي' : ' · renewal off') : '');
+        ? ('Premium ' + planLabel + ' · ' + (days != null ? days + ' يوم متبقي' : 'مدى الحياة'))
+        : (planLabel + ' Premium · ' + (days != null ? days + ' days left' : 'Unlimited')) +
+          (info.cancelAtPeriodEnd && info.plan !== 'lifetime' ? (ar() ? ' · التجديد ملغي' : ' · renewal off') : '');
       card.innerHTML =
         '<div class="vp-home-head">' +
           '<span class="vp-home-ic"><i class="fa-solid fa-bolt"></i></span>' +

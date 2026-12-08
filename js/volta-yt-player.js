@@ -945,8 +945,8 @@
       if (plId) hydrateCardWithTracks(card, plId);
     });
 
-    // 2. Music tab playlists (#music-grid, including "My Playlists" and curated workout vibes)
-    document.querySelectorAll('#music-grid .music-playlist-card').forEach(function (card) {
+    // 2. Music tab, MoodMorph, and Meditation playlists (.music-playlist-card)
+    document.querySelectorAll('#music-grid .music-playlist-card, #playlist-container .music-playlist-card, #meditation-audio .music-playlist-card').forEach(function (card) {
       var head = card.querySelector('.music-playlist-head');
       var slot = card.querySelector('.volta-sp-slot[data-spotify-id]');
       if (!slot) return;
