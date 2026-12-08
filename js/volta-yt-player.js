@@ -23,6 +23,7 @@
   var _tickTimer = null;
   var _origHub = null;
   var _isSeeking = false;
+  var _diAnimClass = '';
 
   var STATE = {
     active: false,
@@ -33,6 +34,7 @@
     trackIdx: 0,
     isPlaying: false,
     loadingTrack: false,
+    adPlaying: false,
     mode: '', // 'audio' | 'yt'
     streamUrl: '',
     streamType: '',
@@ -649,11 +651,24 @@
       try {
         var msg = JSON.parse(ev.data);
         if (msg.event === 'infoDelivery' && msg.info) {
+          var trCur = STATE.tracks[STATE.trackIdx] || {};
+          var expSec = trCur.durationMs ? Math.round(trCur.durationMs / 1000) : 0;
+          var nextAd = STATE.adPlaying;
+          if (msg.info.videoData && msg.info.videoData.video_id && STATE.videoId) {
+            nextAd = (msg.info.videoData.video_id !== STATE.videoId);
+          } else if (typeof msg.info.duration === 'number' && msg.info.duration > 2 && expSec > 60) {
+            if (msg.info.duration < Math.min(46, expSec * 0.45)) nextAd = true;
+            else if (msg.info.duration >= Math.max(46, expSec * 0.5)) nextAd = false;
+          }
+          if (nextAd !== STATE.adPlaying) {
+            STATE.adPlaying = nextAd;
+            renderIsland();
+          }
           if (typeof msg.info.currentTime === 'number' && !_isSeeking) {
             STATE.positionSec = msg.info.currentTime;
             updateIslandProgressInPlace();
           }
-          if (typeof msg.info.duration === 'number' && msg.info.duration > 1) {
+          if (typeof msg.info.duration === 'number' && msg.info.duration > 1 && !STATE.adPlaying) {
             STATE.durationSec = Math.round(msg.info.duration);
           }
           if (typeof msg.info.playerState === 'number') {
@@ -669,7 +684,7 @@
               renderIsland();
               highlightActiveTrackRows();
               updateMediaSession();
-            } else if (st === 0) {
+            } else if (st === 0 && !STATE.adPlaying) {
               stepTrack(1);
             }
           }
@@ -1009,9 +1024,11 @@
 
     var tr = STATE.tracks[STATE.trackIdx] || {};
     var title = tr.title || STATE.plName || (isAr() ? 'قائمة التشغيل' : 'Playlist');
-    var sub = STATE.loadingTrack
-      ? (isAr() ? 'جاري التحميل...' : 'Loading official audio...')
-      : ((tr.artist ? (tr.artist + ' · ') : '') + (STATE.plName || 'Volta Audio'));
+    var sub = STATE.adPlaying
+      ? (isAr() ? 'جاري التحميل (إعلان) — أقل من دقيقة...' : 'Song still loading — ready in <1 min')
+      : (STATE.loadingTrack
+        ? (isAr() ? 'جاري التحميل — ستكون جاهزة في أقل من دقيقة...' : 'Loading song — ready in under a minute...')
+        : ((tr.artist ? (tr.artist + ' · ') : '') + (STATE.plName || 'Volta Audio')));
     var artSrc = (tr && tr.thumbnail) || STATE.artwork || '';
     var artHtml = artSrc
       ? '<img class="di-art" src="' + esc(artSrc) + '" alt="" onerror="this.style.display=\'none\'">'
@@ -1022,7 +1039,7 @@
       : 0;
 
     var existingKey = el.getAttribute('data-yt-render-key');
-    var nextKey = [STATE.plId, STATE.trackIdx, STATE.expanded ? '1' : '0', STATE.isPlaying ? 'p' : 's', STATE.loadingTrack ? 'l' : 'r'].join('|');
+    var nextKey = [STATE.plId, STATE.trackIdx, STATE.expanded ? '1' : '0', STATE.isPlaying ? 'p' : 's', STATE.loadingTrack ? 'l' : 'r', STATE.adPlaying ? 'ad' : 'ok'].join('|');
     if (existingKey === nextKey && (el.querySelector('.di-pill') || el.querySelector('.di-card'))) {
       updateIslandProgressInPlace();
       return;
@@ -1032,10 +1049,19 @@
     // Crucial: apply .playing class on .di-eq so CSS equalizer keyframes animate
     var eqHtml = '<span class="di-eq' + (STATE.isPlaying ? ' playing' : '') + '" aria-hidden="true"><i></i><i></i><i></i></span>';
     var playIco = STATE.isPlaying ? 'fa-pause' : 'fa-play';
+    var animCls = _diAnimClass ? (' ' + _diAnimClass) : '';
+    _diAnimClass = '';
+    var adBannerHtml = STATE.adPlaying
+      ? ('<div class="di-ad-notice"><i class="fa-solid fa-hourglass-half"></i><span>' +
+          (isAr()
+            ? 'الأغنية قيد التحميل وستكون جاهزة في أقل من دقيقة (أو استخدم إضافة مانع إعلانات إن أمكن).'
+            : 'Song is still loading and will be ready in under a minute (or use an ad blocker extension if possible).') +
+        '</span></div>')
+      : '';
 
     if (!STATE.expanded) {
       el.innerHTML =
-        '<div class="di-pill" onclick="VoltaYtPlayer.toggleExpand(true)">' +
+        '<div class="di-pill' + animCls + '" onclick="VoltaYtPlayer.toggleExpand(true)">' +
           artHtml +
           '<div class="di-compact-meta">' +
             '<div class="di-compact-title">' + esc(title) + '</div>' +
@@ -1048,7 +1074,7 @@
         '</div>';
     } else {
       el.innerHTML =
-        '<div class="di-card">' +
+        '<div class="di-card' + animCls + '">' +
           '<div class="di-card-top" onclick="VoltaYtPlayer.toggleExpand(false)">' +
             artHtml +
             '<div class="di-card-meta">' +
@@ -1060,6 +1086,7 @@
               '<i class="fa-solid fa-xmark"></i>' +
             '</button>' +
           '</div>' +
+          adBannerHtml +
           '<div class="di-progress-row">' +
             '<span class="di-time di-time-cur">' + fmtTime(STATE.positionSec) + '</span>' +
             '<div class="di-progress-bar">' +
@@ -1080,6 +1107,7 @@
   function playTrack(plId, idx) {
     var audio = ensureAudioEl();
     _audioRetryUsed = false;
+    STATE.adPlaying = false;
     STATE.mode = 'loading';
     try {
       audio.loop = true;
@@ -1227,7 +1255,11 @@
   }
 
   function toggleExpand(flag) {
-    STATE.expanded = typeof flag === 'boolean' ? flag : !STATE.expanded;
+    var next = typeof flag === 'boolean' ? flag : !STATE.expanded;
+    if (next !== STATE.expanded) {
+      _diAnimClass = next ? 'di-anim-expand' : 'di-anim-collapse';
+    }
+    STATE.expanded = next;
     renderIsland();
   }
 

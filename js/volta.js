@@ -1601,6 +1601,8 @@ function switchAuthTab(mode) {
     const cf = document.getElementById('auth-coach-fields');
     if (cf) cf.style.display = (mode === 'signup') ? 'block' : 'none';
   }
+  const forgotRow = document.getElementById('auth-forgot-row');
+  if (forgotRow) forgotRow.style.display = (mode === 'login') ? '' : 'none';
   setMsg('auth-msg', '');
 }
 async function handleAuth(e) {
@@ -1652,6 +1654,11 @@ async function handleAuth(e) {
 }
 function showForgotPassword() {
   setMsg('forgot-msg', '');
+  const authEmail = document.getElementById('auth-email');
+  const forgotEmail = document.getElementById('forgot-email');
+  if (authEmail && forgotEmail && authEmail.value.trim()) {
+    forgotEmail.value = authEmail.value.trim();
+  }
   document.getElementById('forgot-step1').classList.remove('hidden');
   showScreen('screen-forgot');
 }
