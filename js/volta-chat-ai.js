@@ -124,8 +124,7 @@ window.VoltaChatAI = (function () {
         '<button class="modal-close" type="button" id="vcoach-close" aria-label="Close"></button>' +
         '<div class="vcoach-head">' +
           '<span class="vcoach-ava"><i class="fa-solid fa-comment-dots"></i></span>' +
-          '<div class="vcoach-head-txt"><b>' + esc(T('Volta AI Coach', 'مدرب فولتا الذكي')) + '</b>' +
-            '</div>' +
+          '<div class="vcoach-head-txt"><b>' + esc(T('Volta AI Coach', 'مدرب فولتا الذكي')) + '</b></div>' +
         '</div>' +
         '<div id="vcoach-offline-banner" class="vcoach-offline-banner" role="status" hidden>' +
           '<i class="fa-solid fa-wifi"></i><span>' + esc(T('Offline — connect to use AI chat.', 'غير متصل — اتصل بالإنترنت لاستخدام المحادثة الذكية.')) + '</span>' +

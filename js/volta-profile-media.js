@@ -149,14 +149,197 @@
     if (clearBtn) clearBtn.style.display = previewUrl ? '' : 'none';
   }
 
+  var _cropState = {
+    img: null,
+    scale: 1,
+    minScale: 1,
+    x: 0,
+    y: 0,
+    rot: 0,
+    dragging: false,
+    lastX: 0,
+    lastY: 0,
+    onDone: null,
+    onCancel: null
+  };
+
+  function drawCropCanvas() {
+    var canvas = document.getElementById('va-crop-canvas');
+    if (!canvas || !_cropState.img) return;
+    var ctx = canvas.getContext('2d');
+    var size = canvas.width;
+    var iw = _cropState.img.naturalWidth || _cropState.img.width || size;
+    var ih = _cropState.img.naturalHeight || _cropState.img.height || size;
+    ctx.clearRect(0, 0, size, size);
+    ctx.fillStyle = '#0b0f19';
+    ctx.fillRect(0, 0, size, size);
+    ctx.save();
+    ctx.translate(size / 2 + _cropState.x, size / 2 + _cropState.y);
+    ctx.rotate((_cropState.rot * Math.PI) / 180);
+    ctx.scale(_cropState.scale, _cropState.scale);
+    ctx.drawImage(_cropState.img, -iw / 2, -ih / 2, iw, ih);
+    ctx.restore();
+  }
+
+  function ensureCropModal() {
+    var modal = document.getElementById('volta-avatar-crop-modal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'volta-avatar-crop-modal';
+    modal.className = 'modal-overlay va-crop-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.innerHTML =
+      '<div class="modal-content va-crop-card">' +
+        '<button type="button" class="modal-close" aria-label="Close" onclick="VoltaProfileMedia.cancelCrop()"></button>' +
+        '<h3 class="va-modal-title" data-ar="ضبط وقص الصورة">Adjust &amp; Crop Photo</h3>' +
+        '<p class="va-modal-sub" data-ar="اسحب لتحريك الصورة واستخدم شريط التكبير.">Drag to position and use the slider to zoom.</p>' +
+        '<div class="va-crop-stage" id="va-crop-stage">' +
+          '<canvas id="va-crop-canvas" width="240" height="240"></canvas>' +
+          '<div class="va-crop-ring-mask" aria-hidden="true"></div>' +
+        '</div>' +
+        '<div class="va-crop-controls">' +
+          '<div class="va-crop-zoom-row">' +
+            '<button type="button" class="va-zoom-btn" id="va-zoom-out-btn" aria-label="Zoom out" onclick="VoltaProfileMedia.stepZoom(-0.15)"><i class="fa-solid fa-magnifying-glass-minus"></i></button>' +
+            '<input type="range" id="va-crop-zoom" min="1" max="3" step="0.02" value="1" oninput="VoltaProfileMedia.onCropZoom(this.value)" />' +
+            '<button type="button" class="va-zoom-btn" id="va-zoom-in-btn" aria-label="Zoom in" onclick="VoltaProfileMedia.stepZoom(0.15)"><i class="fa-solid fa-magnifying-glass-plus"></i></button>' +
+          '</div>' +
+          '<div class="va-crop-tools">' +
+            '<button type="button" class="btn ghost small fit" onclick="VoltaProfileMedia.rotateCrop(-90)"><i class="fa-solid fa-rotate-left"></i></button>' +
+            '<button type="button" class="btn ghost small fit" onclick="VoltaProfileMedia.rotateCrop(90)"><i class="fa-solid fa-rotate-right"></i></button>' +
+            '<button type="button" class="btn ghost small fit" onclick="VoltaProfileMedia.resetCrop()"><i class="fa-solid fa-arrows-rotate"></i> <span data-ar="إعادة ضبط">Reset</span></button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="va-crop-actions">' +
+          '<button type="button" class="btn ghost fit" onclick="VoltaProfileMedia.cancelCrop()" data-ar="إلغاء">Cancel</button>' +
+          '<button type="button" class="btn primary fit" id="va-crop-apply-btn" onclick="VoltaProfileMedia.applyCrop()"><i class="fa-solid fa-check"></i> <span data-ar="اعتماد الصورة">Apply Photo</span></button>' +
+        '</div>' +
+      '</div>';
+
+    var stage = modal.querySelector('#va-crop-stage');
+    stage.addEventListener('pointerdown', function (ev) {
+      _cropState.dragging = true;
+      _cropState.lastX = ev.clientX;
+      _cropState.lastY = ev.clientY;
+      try { stage.setPointerCapture(ev.pointerId); } catch (e) {}
+    });
+    stage.addEventListener('pointermove', function (ev) {
+      if (!_cropState.dragging) return;
+      _cropState.x += (ev.clientX - _cropState.lastX);
+      _cropState.y += (ev.clientY - _cropState.lastY);
+      _cropState.lastX = ev.clientX;
+      _cropState.lastY = ev.clientY;
+      drawCropCanvas();
+    });
+    var endDrag = function () { _cropState.dragging = false; };
+    stage.addEventListener('pointerup', endDrag);
+    stage.addEventListener('pointercancel', endDrag);
+    modal.addEventListener('click', function (ev) {
+      if (ev.target === modal) cancelCrop();
+    });
+    document.body.appendChild(modal);
+    return modal;
+  }
+
+  function resetCrop() {
+    if (!_cropState.img) return;
+    var sw = _cropState.img.naturalWidth || 240;
+    var sh = _cropState.img.naturalHeight || 240;
+    var base = Math.max(240 / sw, 240 / sh);
+    _cropState.minScale = base;
+    _cropState.scale = base;
+    _cropState.x = 0;
+    _cropState.y = 0;
+    _cropState.rot = 0;
+    var zoomEl = document.getElementById('va-crop-zoom');
+    if (zoomEl) zoomEl.value = '1';
+    drawCropCanvas();
+  }
+
+  function onCropZoom(mult) {
+    var m = Math.max(1, Math.min(3, parseFloat(mult) || 1));
+    _cropState.scale = _cropState.minScale * m;
+    drawCropCanvas();
+  }
+
+  function stepZoom(delta) {
+    var zoomEl = document.getElementById('va-crop-zoom');
+    var cur = zoomEl ? parseFloat(zoomEl.value) || 1 : 1;
+    var next = Math.max(1, Math.min(3, Math.round((cur + delta) * 100) / 100));
+    if (zoomEl) zoomEl.value = String(next);
+    onCropZoom(next);
+  }
+
+  function rotateCrop(deg) {
+    _cropState.rot = (_cropState.rot + deg) % 360;
+    drawCropCanvas();
+  }
+
+  function closeCropModal() {
+    var m = document.getElementById('volta-avatar-crop-modal');
+    if (typeof closeModal === 'function') closeModal('volta-avatar-crop-modal');
+    else if (m) m.classList.remove('active');
+  }
+
+  function cancelCrop() {
+    closeCropModal();
+    if (typeof _cropState.onCancel === 'function') {
+      try { _cropState.onCancel(); } catch (e) {}
+    }
+    _cropState.img = null;
+    _cropState.onDone = null;
+    _cropState.onCancel = null;
+  }
+
+  function applyCrop() {
+    var canvas = document.getElementById('va-crop-canvas');
+    if (!canvas || !_cropState.img) return;
+    drawCropCanvas();
+    var outData = canvas.toDataURL('image/jpeg', 0.88);
+    var cb = _cropState.onDone;
+    _cropState.img = null;
+    _cropState.onDone = null;
+    _cropState.onCancel = null;
+    closeCropModal();
+    if (typeof cb === 'function') cb(outData);
+  }
+
+  function openAvatarCropper(file, onDone, onCancel) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onerror = function () {
+      toast(isAr() ? 'تعذر قراءة هذه الصورة. اختر صورة JPG أو PNG أخرى.' : 'Could not read that image. Please choose a JPG or PNG photo.', 'error');
+    };
+    reader.onload = function (ev) {
+      var img = new Image();
+      img.onerror = function () {
+        toast(isAr() ? 'ملف الصورة غير صالح.' : 'Invalid image file.', 'error');
+      };
+      img.onload = function () {
+        var modal = ensureCropModal();
+        _cropState.img = img;
+        _cropState.onDone = onDone;
+        _cropState.onCancel = onCancel;
+        resetCrop();
+        if (typeof openModal === 'function') openModal('volta-avatar-crop-modal');
+        else modal.classList.add('active');
+        if (isAr() && typeof applyTranslations === 'function') {
+          try { applyTranslations(); } catch (e) {}
+        }
+      };
+      img.src = ev.target && ev.target.result ? ev.target.result : '';
+    };
+    reader.readAsDataURL(file);
+  }
+
   function onEditAvatarPicked(inputEl) {
     var file = inputEl && inputEl.files && inputEl.files[0];
     if (!file) return;
-    compressAvatarFile(file).then(function (dataUrl) {
+    openAvatarCropper(file, function (dataUrl) {
       _editAvatarDraft = dataUrl;
       refreshEditAvatarDom(dataUrl);
-    }).catch(function () {
-      toast(isAr() ? 'تعذر قراءة هذه الصورة. اختر صورة JPG أو PNG أخرى.' : 'Could not read that image. Please choose a JPG or PNG photo.', 'error');
+    }, function () {
+      if (inputEl) inputEl.value = '';
     });
   }
 
@@ -252,11 +435,11 @@
   function onAvatarFilePicked(inputEl) {
     var file = inputEl && inputEl.files && inputEl.files[0];
     if (!file) return;
-    compressAvatarFile(file).then(function (dataUrl) {
+    openAvatarCropper(file, function (dataUrl) {
       _pendingAvatarData = dataUrl;
       renderAvatarPreview(dataUrl);
-    }).catch(function () {
-      toast(isAr() ? 'تعذر قراءة هذه الصورة. اختر صورة JPG أو PNG أخرى.' : 'Could not read that image. Please choose a JPG or PNG photo.', 'error');
+    }, function () {
+      if (inputEl) inputEl.value = '';
     });
   }
 
@@ -1379,6 +1562,12 @@
     onAvatarFilePicked: onAvatarFilePicked,
     saveAvatar: saveAvatar,
     removeAvatar: removeAvatar,
+    onCropZoom: onCropZoom,
+    stepZoom: stepZoom,
+    rotateCrop: rotateCrop,
+    resetCrop: resetCrop,
+    applyCrop: applyCrop,
+    cancelCrop: cancelCrop,
     getUserPlaylists: getUserPlaylists,
     addProfilePlaylist: addProfilePlaylist,
     removeProfilePlaylist: removeProfilePlaylist,
