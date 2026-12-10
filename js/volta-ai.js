@@ -1551,7 +1551,7 @@ window.VoltaAI = (function () {
       : '';
     const lastWeightVal = (!bwOnly && last && last.weight) ? (imp ? (Math.round(last.weight * 2.20462 * 2) / 2) : last.weight) : '';
     const weightInputHtml = bwOnly
-      ? '<input type="number" id="vai-prog-weight" disabled aria-disabled="true" placeholder="' + T('Bodyweight only', 'وزن الجسم فقط') + '" title="' + T('Weight is not used for bodyweight exercises', 'لا يُستخدم الوزن لتمارين وزن الجسم') + '" style="padding:11px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;opacity:.55;cursor:not-allowed;">'
+      ? '<input type="text" id="vai-prog-weight" readonly disabled aria-disabled="true" value="' + T('Weight not available', 'الوزن غير متاح') + '" title="' + T('Weight is not used for bodyweight exercises', 'لا يُستخدم الوزن لتمارين وزن الجسم') + '" style="padding:11px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;opacity:1;color:var(--text);cursor:not-allowed;">'
       : '<input type="number" id="vai-prog-weight" min="0" max="1100" placeholder="' + wUnitPh + '"' + (lastWeightVal !== '' ? ' value="' + lastWeightVal + '"' : '') + ' style="padding:11px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;">';
     const inner = ensureModal('vai-prog-modal').querySelector('.vai-inner');
     inner.innerHTML =
@@ -1585,15 +1585,23 @@ window.VoltaAI = (function () {
     const bw = isBodyweightOnlyExercise(exEl.value.trim());
     const imp = isImpUnits();
     wEl.disabled = bw;
+    wEl.readOnly = bw;
     wEl.setAttribute('aria-disabled', bw ? 'true' : 'false');
     if (bw) {
-      wEl.value = '';
-      wEl.placeholder = T('Bodyweight only', 'وزن الجسم فقط');
-      wEl.style.opacity = '0.55';
+      wEl.type = 'text';
+      wEl.value = T('Weight not available', 'الوزن غير متاح');
+      wEl.placeholder = T('Weight not available', 'الوزن غير متاح');
+      wEl.style.opacity = '1';
+      wEl.style.color = 'var(--text)';
       wEl.style.cursor = 'not-allowed';
     } else {
+      if (wEl.type !== 'number') {
+        wEl.type = 'number';
+        wEl.value = '';
+      }
       wEl.placeholder = imp ? T('Last lb', 'آخر وزن رطل') : T('Last kg', 'آخر وزن كجم');
       wEl.style.opacity = '';
+      wEl.style.color = '';
       wEl.style.cursor = '';
     }
   }

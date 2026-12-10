@@ -15643,6 +15643,59 @@ function toggleCountryMealsPicker() {
   renderDietCountryPicker();
 }
 
+function pickWorldMealsForUser(pool, count) {
+  const pref = String(currentDietPref() || '').toLowerCase();
+  const dailyKcal = Number((window.__voltaDietTargets && window.__voltaDietTargets.kcal) ||
+    (currentUser() && currentUser().plan && currentUser().plan.diet && currentUser().plan.diet.dailyCalories) || 2000);
+  const perMealTarget = Math.max(250, Math.round(dailyKcal / 3.5));
+  const minKcal = Math.max(120, Math.round(perMealTarget * 0.45));
+  const maxKcal = Math.round(perMealTarget * 1.65);
+
+  const filtered = (pool || []).filter(function (m) {
+    if (!m || !m.name) return false;
+    const k = Number(m.kcal || m.calories || 0);
+    if (k && (k < minKcal || k > maxKcal)) return false;
+    if (pref && pref !== 'balanced' && pref !== 'standard' && pref !== 'none') {
+      const hay = ((m.tags || []).join(' ') + ' ' + (m.desc || '') + ' ' + (m.name || '')).toLowerCase();
+      if (pref.includes('vegan') && !/vegan|plant/.test(hay) && /chicken|beef|fish|salmon|tuna|egg|meat|lamb|shrimp|cheese|yogurt/.test(hay)) return false;
+      if (pref.includes('vegetarian') && /chicken|beef|fish|salmon|tuna|meat|lamb|shrimp|turkey|steak/.test(hay)) return false;
+      if (pref.includes('keto') && Number(m.c || 0) > 25) return false;
+      if ((pref.includes('low-carb') || pref.includes('low carb')) && Number(m.c || 0) > 35) return false;
+      if ((pref.includes('high-protein') || pref.includes('high protein')) && Number(m.p || 0) < 18) return false;
+      if (pref.includes('halal') && /pork|bacon|ham|wine|alcohol/.test(hay)) return false;
+    }
+    return true;
+  });
+
+  const base = filtered.length >= 8 ? filtered : (pool || []);
+  const byCountry = Object.create(null);
+  base.forEach(function (m) {
+    const c = String(m.cuisine || m.country || 'International');
+    if (!byCountry[c]) byCountry[c] = [];
+    byCountry[c].push(m);
+  });
+  const countryKeys = Object.keys(byCountry).sort(function () { return Math.random() - 0.5; });
+  countryKeys.forEach(function (k) {
+    byCountry[k].sort(function () { return Math.random() - 0.5; });
+  });
+
+  const out = [];
+  let round = 0;
+  while (out.length < (count || 24)) {
+    let added = false;
+    for (let i = 0; i < countryKeys.length && out.length < (count || 24); i++) {
+      const list = byCountry[countryKeys[i]];
+      if (list && list[round]) {
+        out.push(list[round]);
+        added = true;
+      }
+    }
+    if (!added) break;
+    round++;
+  }
+  return out;
+}
+
 function selectDietCountry(countryKey) {
   if (__dietSelectedCountry === countryKey && countryKey !== 'All') {
     __dietSelectedCountry = '';
@@ -15701,7 +15754,10 @@ function renderFilteredDietCatalog() {
     }
     return;
   }
-  renderDietMealsCards(matches.slice(0, 24), { gemini: true, catalog: true, country: activeCountry || undefined });
+  const finalList = (!q && activeCountry === 'All')
+    ? pickWorldMealsForUser(matches, 24)
+    : matches.slice(0, 24);
+  renderDietMealsCards(finalList, { gemini: true, catalog: true, country: activeCountry || undefined });
 }
 
 function onDietCatalogSearch(val) {
