@@ -1363,9 +1363,15 @@ body.is-premium .side-btn-recovery { display: flex !important; }
   position: relative !important;
 }
 @media (max-width: 768px) {
+  #vai-prog-modal.modal-overlay,
+  .modal-overlay#vai-prog-modal {
+    padding: 6px !important;
+  }
   #vai-prog-modal .modal-content,
   #vai-prog-modal .vai-modal,
   .modal-overlay#vai-prog-modal .modal-content {
+    width: calc(100vw - 12px) !important;
+    max-width: none !important;
     min-height: 78dvh !important;
     max-height: 92dvh !important;
   }
