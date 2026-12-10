@@ -48,15 +48,36 @@ window.VoltaFeatures = (function () {
    
   function getUnits() { try { return localStorage.getItem('fb_units') === 'imperial' ? 'imperial' : 'metric'; } catch (e) { return 'metric'; } }
   function setUnits(u) {
+    const next = (u === 'imperial') ? 'imperial' : 'metric';
     try {
-      localStorage.setItem('fb_units', u === 'imperial' ? 'imperial' : 'metric');
+      localStorage.setItem('fb_units', next);
     } catch (e) {}
     try { applySettings(); } catch (e) {}
     try { if (typeof positionToggleThumbs === 'function') requestAnimationFrame(positionToggleThumbs); } catch (e) {}
     try { renderHome(); } catch (e) {}
     try { renderProfile(); } catch (e) {}
     try { renderStreaksTab(); } catch (e) {}
-    toast(t('Units: Imperial (lb, ft)', 'الوحدات: إمبراطورية (رطل، قدم)'), 'success');
+    try { if (typeof renderCalc === 'function') renderCalc(); } catch (e) {}
+    try { if (typeof renderPlan === 'function') renderPlan(); } catch (e) {}
+    try { if (typeof renderInBodyCard === 'function') renderInBodyCard(); } catch (e) {}
+    try { if (typeof renderWorkoutLogger === 'function') renderWorkoutLogger(); } catch (e) {}
+    try {
+      const imp = (next === 'imperial');
+      const isAr = ar();
+      const gLbl = document.getElementById('goal-target-weight-lbl');
+      if (gLbl) {
+        gLbl.setAttribute('data-ar', imp ? 'الوزن المستهدف (رطل)' : 'الوزن المستهدف (كجم)');
+        gLbl.textContent = isAr ? (imp ? 'الوزن المستهدف (رطل)' : 'الوزن المستهدف (كجم)') : (imp ? 'Target Weight (lb)' : 'Target Weight (kg)');
+      }
+      const cLbl = document.getElementById('calc-current-weight-lbl');
+      if (cLbl) {
+        cLbl.setAttribute('data-ar', imp ? 'وزنك الحالي (رطل)' : 'وزنك الحالي (كجم)');
+        cLbl.textContent = isAr ? (imp ? 'وزنك الحالي (رطل)' : 'وزنك الحالي (كجم)') : (imp ? 'Current Weight (lb)' : 'Current Weight (kg)');
+      }
+    } catch (e) {}
+    toast(next === 'imperial'
+      ? t('Units: Imperial (lb, ft)', 'الوحدات: إمبراطورية (رطل، قدم)')
+      : t('Units: Metric (kg, cm)', 'الوحدات: متري (كجم، سم)'), 'success');
   }
   function KG_TO_LB() { return 2.2046226218; }
   function fmtWeight(kg, withUnit) {

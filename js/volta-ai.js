@@ -383,6 +383,24 @@ window.VoltaAI = (function () {
           markCameraAsked();
           return s;
         } catch (err) {
+          if (err && (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError')) {
+            CamAcquiring = null;
+            throw err;
+          }
+          if (err && err.name === 'OverconstrainedError') {
+            try {
+              const s2 = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+              CamStream = s2;
+              CamAcquiring = null;
+              markCameraAsked();
+              return s2;
+            } catch (err2) {
+              if (err2 && (err2.name === 'NotAllowedError' || err2.name === 'PermissionDeniedError')) {
+                CamAcquiring = null;
+                throw err2;
+              }
+            }
+          }
           console.warn('Real camera stream failed or blocked, falling back to simulated vision stream:', err);
         }
       }
@@ -502,7 +520,13 @@ window.VoltaAI = (function () {
      
      
     try {
+      this.videoEl.autoplay = true;
+      this.videoEl.muted = true;
+      this.videoEl.playsInline = true;
+      this.videoEl.setAttribute('playsinline', '');
       this.videoEl.srcObject = this.stream;
+      const vid = this.videoEl;
+      vid.onloadedmetadata = function () { try { vid.play().catch(function () {}); } catch (e) {} };
     } catch (err) {
       camDrop();
       this.stream = null;
@@ -1472,10 +1496,37 @@ window.VoltaAI = (function () {
    
    
    
+  function isBodyweightOnlyExercise(ex) {
+    const s = String(ex || '').toLowerCase();
+    if (!s) return false;
+    if (/\b(weighted|dumbbell|barbell|kettlebell|cable|machine|smith|goblet|ez[\s-]?bar|plate|band)\b/i.test(s)) return false;
+    if (/\b(push[\s-]?ups?|pushups?|planks?|crunch(?:es)?|sit[\s-]?ups?|situps?|burpees?|jumping jacks?|mountain climbers?|wall sits?|supermans?|flutter kicks?|leg raises?|russian twists?|high knees?|butt kicks?|inchworms?|bear crawls?|star jumps?|hollow holds?|bird dogs?|dead bugs?|glute bridges?|calf raises?|pull[\s-]?ups?|chin[\s-]?ups?|dips?|inverted rows?|feet-elevated rows?|bodyweight squats?|air squats?|jump squats?)\b/i.test(s)) return true;
+    try {
+      if (typeof getWorkoutInfo === 'function') {
+        const info = getWorkoutInfo(ex);
+        if (info && info.equipment === 'None' && !/\b(dumbbell|barbell|kettlebell|cable|machine)\b/i.test(s)) return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+
+  function isImpUnits() {
+    try { return (window.VoltaFeatures && VoltaFeatures.getUnits && VoltaFeatures.getUnits() === 'imperial'); } catch (e) { return false; }
+  }
+  function fmtWeightKg(kg) {
+    const v = Number(kg) || 0;
+    if (!v) return T('Bodyweight', 'وزن الجسم');
+    if (isImpUnits()) return (Math.round(v * 2.20462 * 2) / 2) + ' ' + T('lb', 'رطل');
+    return v + ' ' + T('kg', 'كجم');
+  }
+
   function openProgressIQ(exerciseName) {
     if (typeof VoltaPremium !== 'undefined' && !VoltaPremium.gate('progression')) return;
     let ex = exerciseName || '';
     try { if (!ex && typeof deState !== 'undefined' && deState.workouts && deState.workouts[deState.currentWorkout]) ex = deState.workouts[deState.currentWorkout].name; } catch (e) {}
+    const bwOnly = isBodyweightOnlyExercise(ex);
+    const imp = isImpUnits();
+    const wUnitPh = imp ? T('Last lb', 'آخر وزن رطل') : T('Last kg', 'آخر وزن كجم');
      
      
      
@@ -1488,7 +1539,7 @@ window.VoltaAI = (function () {
             const d = new Date(h.at || Date.now()).toLocaleDateString(ar() ? 'ar-EG' : 'en-GB', { month: 'short', day: 'numeric' });
             return '<div class="vai-prog-hist-row">' +
               '<b>' + (h.sets || 1) + ' × ' + (h.bestSet || h.reps || 0) + '</b>' +
-              '<span>' + (h.weight ? (h.weight + ' kg') : T('bodyweight', 'وزن الجسم')) + (h.tempoSec ? ' · ~' + h.tempoSec + 's/rep' : '') + '</span>' +
+              '<span>' + (h.weight && !bwOnly ? fmtWeightKg(h.weight) : T('bodyweight', 'وزن الجسم')) + (h.tempoSec ? ' · ~' + h.tempoSec + 's/rep' : '') + '</span>' +
               '<small>' + d + '</small></div>';
           }).join('') +
         '</div>'
@@ -1498,6 +1549,10 @@ window.VoltaAI = (function () {
           T('ProgressIQ is reading your ' + history.length + ' logged day' + (history.length > 1 ? 's' : '') + ' of AI-counted sets for this exercise — leave the inputs empty to use them.',
              'بروغريس آيكيو يقرأ ' + history.length + ' يوم' + (history.length > 1 ? 'ًا' : '') + ' من مجموعاتك المعدودة بالذكاء الاصطناعي لهذا التمرين — اترك الحقول فارغة لاستخدامها.') + '</small>'
       : '';
+    const lastWeightVal = (!bwOnly && last && last.weight) ? (imp ? (Math.round(last.weight * 2.20462 * 2) / 2) : last.weight) : '';
+    const weightInputHtml = bwOnly
+      ? '<input type="number" id="vai-prog-weight" disabled aria-disabled="true" placeholder="' + T('Bodyweight only', 'وزن الجسم فقط') + '" title="' + T('Weight is not used for bodyweight exercises', 'لا يُستخدم الوزن لتمارين وزن الجسم') + '" style="padding:11px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;opacity:.55;cursor:not-allowed;">'
+      : '<input type="number" id="vai-prog-weight" min="0" max="1100" placeholder="' + wUnitPh + '"' + (lastWeightVal !== '' ? ' value="' + lastWeightVal + '"' : '') + ' style="padding:11px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;">';
     const inner = ensureModal('vai-prog-modal').querySelector('.vai-inner');
     inner.innerHTML =
       head('fa-dumbbell', 'ProgressIQ', 'بروغريس آيكيو',
@@ -1505,10 +1560,10 @@ window.VoltaAI = (function () {
         'قواعد آمنة: لا يزيد الوزن أكثر من ١٠٪ عن آخر جلسة') +
       '<div class="vai-prog-form-body">' +
         '<div style="display:flex;flex-direction:column;gap:10px;margin-bottom:14px;">' +
-          '<input type="text" id="vai-prog-exercise" value="' + String(ex).replace(/"/g, '&quot;') + '" placeholder="' + T('Exercise name', 'اسم التمرين') + '" style="padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;font:inherit;">' +
+          '<input type="text" id="vai-prog-exercise" value="' + String(ex).replace(/"/g, '&quot;') + '" placeholder="' + T('Exercise name', 'اسم التمرين') + '" oninput="VoltaAI._syncProgWeightField && VoltaAI._syncProgWeightField()" style="padding:11px 13px;border:1.5px solid var(--line);border-radius:10px;font:inherit;">' +
           autoNote +
           '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;">' +
-            '<input type="number" id="vai-prog-weight" min="0" max="500" placeholder="' + T('Last kg', 'آخر وزن كجم') + '"' + (last && last.weight ? ' value="' + last.weight + '"' : '') + ' style="padding:11px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;">' +
+            weightInputHtml +
             '<input type="number" id="vai-prog-reps" min="1" max="100" placeholder="' + T('Reps', 'تكرارات') + '"' + (last ? ' value="' + (last.bestSet || last.reps || 8) + '"' : '') + ' style="padding:11px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;">' +
             '<input type="number" id="vai-prog-sets" min="1" max="20" placeholder="' + T('Sets', 'مجموعات') + '"' + (last ? ' value="' + (last.sets || 3) + '"' : '') + ' style="padding:11px 10px;border:1.5px solid var(--line);border-radius:10px;font:inherit;">' +
           '</div>' +
@@ -1520,19 +1575,43 @@ window.VoltaAI = (function () {
         '<div id="vai-prog-history-slot">' + histHtml + '</div>' +
       '</div>';
     openIt('vai-prog-modal');
+    syncProgWeightField();
+  }
+
+  function syncProgWeightField() {
+    const exEl = document.getElementById('vai-prog-exercise');
+    const wEl = document.getElementById('vai-prog-weight');
+    if (!exEl || !wEl) return;
+    const bw = isBodyweightOnlyExercise(exEl.value.trim());
+    const imp = isImpUnits();
+    wEl.disabled = bw;
+    wEl.setAttribute('aria-disabled', bw ? 'true' : 'false');
+    if (bw) {
+      wEl.value = '';
+      wEl.placeholder = T('Bodyweight only', 'وزن الجسم فقط');
+      wEl.style.opacity = '0.55';
+      wEl.style.cursor = 'not-allowed';
+    } else {
+      wEl.placeholder = imp ? T('Last lb', 'آخر وزن رطل') : T('Last kg', 'آخر وزن كجم');
+      wEl.style.opacity = '';
+      wEl.style.cursor = '';
+    }
   }
 
   function progressionHtml(data) {
     const sug = data.suggestion || {};
     const progColors = { increase: 'var(--green)', hold: 'var(--accent)', decrease: 'var(--amber)', 'new': 'var(--accent)' };
     const progIcons = { increase: 'fa-arrow-up', hold: 'fa-equals', decrease: 'fa-arrow-down', 'new': 'fa-star' };
+    const weightHeadline = (sug.weight && !data.bwOnly)
+      ? T('Use ' + fmtWeightKg(sug.weight), 'استخدم ' + fmtWeightKg(sug.weight))
+      : T('Bodyweight', 'وزن الجسم');
     return '<div class="vai-total">' +
-        '<span class="m-type" style="background:' + (progColors[data.progression] || 'var(--accent)') + ';color:#fff;">' +
+        '<span class="m-type" style="background:' + (progColors[data.progression] || 'var(--accent)') + ';color:#fff;border-radius:12px;padding:5px 12px;display:inline-flex;align-items:center;gap:6px;">' +
           '<i class="fa-solid ' + (progIcons[data.progression] || 'fa-dumbbell') + '"></i> ' + (data.progression || '').toUpperCase() +
         '</span>' +
       '</div>' +
       '<div class="vai-prog-prescription">' +
-        '<div class="vai-prog-big">' + (sug.weight ? sug.weight + ' kg' : T('Bodyweight', 'وزن الجسم')) + '</div>' +
+        '<div class="vai-prog-big">' + weightHeadline + '</div>' +
         '<div class="vai-prog-sub">' + (sug.sets || 3) + ' × ' + (sug.reps || 8) + ' · ' + T('rest', 'راحة') + ' ' + (sug.restSec || 90) + 's · RPE ' + (sug.rpe || 8) + '</div>' +
       '</div>' +
       '<div class="vai-note" style="margin-bottom:10px;"><i class="fa-solid fa-brain"></i> ' + (data.reason || '') + '</div>' +
@@ -1547,14 +1626,15 @@ window.VoltaAI = (function () {
     if (!exercise) { toast(T('Enter the exercise name first.', 'أدخل اسم التمرين أولاً.'), 'info'); return; }
     if (!body) return;
     body.innerHTML = '<div style="padding:18px;color:var(--muted);"><i class="fa-solid fa-spinner fa-spin"></i> ' + T('ProgressIQ is thinking…', 'بروغريس آيكيو يحلل…') + '</div>';
-    const wNum = function (id) { const el = document.getElementById(id); if (!el || !el.value) return null; const v = parseFloat(el.value); return isFinite(v) && v > 0 ? v : null; };
+    const wNum = function (id) { const el = document.getElementById(id); if (!el || el.disabled || !el.value) return null; const v = parseFloat(el.value); return isFinite(v) && v > 0 ? v : null; };
      
      
      
      
     const dbLogs = progressDbFor(exercise);
     const lastLogs = dbLogs.map(function (d) { return { date: d.date, sets: d.sets, reps: d.bestSet || d.reps, weight: d.weight }; });
-    const w = wNum('vai-prog-weight'), r = wNum('vai-prog-reps'), s = wNum('vai-prog-sets');
+    const rawW = wNum('vai-prog-weight'), r = wNum('vai-prog-reps'), s = wNum('vai-prog-sets');
+    const w = (rawW && isImpUnits()) ? Math.round((rawW / 2.20462) * 2) / 2 : rawW;
     if (w || r || s) {
       progressDbAdd(exercise, { reps: r || 8, sets: s || 3, weight: w || 0, source: 'manual-progressiq' });
       lastLogs.unshift({ date: new Date().toISOString().slice(0, 10), sets: s || 3, reps: r || 8, weight: w || 0 });
@@ -1610,41 +1690,47 @@ window.VoltaAI = (function () {
    
    
   function recoveryScreenHtml() {
-    return head('fa-battery-three-quarters', 'RecoveryIQ', 'Recovery IQ',  
-        T('Answers your recovery questions from your last 7 days of training + how you feel right now.', 'يجيب على أسئلة استشفائك من تدريبات آخر ٧ أيام + حالتك الآن.'),
-        'نموذج استشفاء متقدم · لا يوصي أبداً بتدريب عضلة مرهقة') +
-      '<div class="vai-recov-inputs">' +
-        '<div class="vai-recov-in"><label>' + T('Soreness', 'التعب العضلي') + '</label>' +
-          '<select id="vai-recov-soreness">' +
-            '<option value="none">' + T('None', 'لا يوجد') + '</option>' +
-            '<option value="mild">' + T('Mild', 'خفيف') + '</option>' +
-            '<option value="moderate" selected>' + T('Moderate', 'متوسط') + '</option>' +
-            '<option value="severe">' + T('Severe', 'شديد') + '</option>' +
-          '</select></div>' +
-        '<div class="vai-recov-in"><label>' + T('Sleep (hours)', 'النوم (ساعات)') + '</label>' +
-          '<input type="number" id="vai-recov-sleep" min="0" max="14" step="0.5" placeholder="7.5"></div>' +
-        '<div class="vai-recov-in"><label>' + T('Energy', 'الطاقة') + '</label>' +
-          '<select id="vai-recov-energy">' +
-            '<option value="1">1 · ' + T('Exhausted', 'منهك') + '</option>' +
-            '<option value="2">2 · ' + T('Low', 'منخفضة') + '</option>' +
-            '<option value="3" selected>3 · ' + T('Normal', 'عادية') + '</option>' +
-            '<option value="4">4 · ' + T('Good', 'جيدة') + '</option>' +
-            '<option value="5">5 · ' + T('Amazing', 'ممتازة') + '</option>' +
-          '</select></div>' +
+    return '<div class="vai-recov-hero">' +
+        '<div class="vai-recov-hero-ic"><i class="fa-solid fa-heart-pulse"></i></div>' +
+        '<div class="vai-recov-hero-txt">' +
+          '<h3>' + T('RecoveryIQ Readiness Check', 'فحص جاهزية RecoveryIQ') + '</h3>' +
+          '<p>' + T('Reads your last 7 days of training + today’s sleep, soreness, and energy to map muscle readiness.', 'يقرأ تدريبات آخر ٧ أيام مع نومك وتعبك وطاقتك اليوم لتحديد جاهزية كل عضلة.') + '</p>' +
+        '</div>' +
       '</div>' +
-      '<div class="vai-recov-in vai-recov-area-row"><label>' + T('Sore area (optional)', 'المنطقة المتعبة (اختياري)') + '</label>' +
-        '<select id="vai-recov-area">' +
-          '<option value="">' + T('— none selected —', '— بدون تحديد —') + '</option>' +
-          '<option value="Chest">' + T('Chest', 'الصدر') + '</option>' +
-          '<option value="Back">' + T('Back', 'الظهر') + '</option>' +
-          '<option value="Legs">' + T('Legs', 'الأرجل') + '</option>' +
-          '<option value="Shoulders">' + T('Shoulders', 'الأكتاف') + '</option>' +
-          '<option value="Arms">' + T('Arms', 'الذراعين') + '</option>' +
-          '<option value="Core">' + T('Core', 'البطن') + '</option>' +
-          '<option value="Full Body">' + T('Full body', 'كل الجسم') + '</option>' +
-        '</select></div>' +
-      '<div id="vai-recov-body" style="text-align:center;padding:10px 0 4px;">' +
-        '<button class="vp-cta vp-cta-blue" onclick="VoltaAI.getRecovery()"><i class="fa-solid fa-wand-magic-sparkles"></i> ' + T('Check my recovery', 'افحص استشفائي') + '</button>' +
+      '<div class="vai-recov-controls-card">' +
+        '<div class="vai-recov-inputs-v2">' +
+          '<div class="vai-recov-in-v2"><label for="vai-recov-soreness"><i class="fa-solid fa-fire-flame-curved"></i> ' + T('Soreness', 'التعب العضلي') + '</label>' +
+            '<select id="vai-recov-soreness">' +
+              '<option value="none">' + T('None', 'لا يوجد') + '</option>' +
+              '<option value="mild">' + T('Mild', 'خفيف') + '</option>' +
+              '<option value="moderate" selected>' + T('Moderate', 'متوسط') + '</option>' +
+              '<option value="severe">' + T('Severe', 'شديد') + '</option>' +
+            '</select></div>' +
+          '<div class="vai-recov-in-v2"><label for="vai-recov-sleep"><i class="fa-solid fa-moon"></i> ' + T('Sleep (hours)', 'النوم (ساعات)') + '</label>' +
+            '<input type="number" id="vai-recov-sleep" min="0" max="14" step="0.5" placeholder="7.5"></div>' +
+          '<div class="vai-recov-in-v2"><label for="vai-recov-energy"><i class="fa-solid fa-bolt"></i> ' + T('Energy', 'الطاقة') + '</label>' +
+            '<select id="vai-recov-energy">' +
+              '<option value="1">1 · ' + T('Exhausted', 'منهك') + '</option>' +
+              '<option value="2">2 · ' + T('Low', 'منخفضة') + '</option>' +
+              '<option value="3" selected>3 · ' + T('Normal', 'عادية') + '</option>' +
+              '<option value="4">4 · ' + T('Good', 'جيدة') + '</option>' +
+              '<option value="5">5 · ' + T('Amazing', 'ممتازة') + '</option>' +
+            '</select></div>' +
+          '<div class="vai-recov-in-v2"><label for="vai-recov-area"><i class="fa-solid fa-crosshairs"></i> ' + T('Sore area', 'المنطقة المتعبة') + '</label>' +
+            '<select id="vai-recov-area">' +
+              '<option value="">' + T('— none selected —', '— بدون تحديد —') + '</option>' +
+              '<option value="Chest">' + T('Chest', 'الصدر') + '</option>' +
+              '<option value="Back">' + T('Back', 'الظهر') + '</option>' +
+              '<option value="Legs">' + T('Legs', 'الأرجل') + '</option>' +
+              '<option value="Shoulders">' + T('Shoulders', 'الأكتاف') + '</option>' +
+              '<option value="Arms">' + T('Arms', 'الذراعين') + '</option>' +
+              '<option value="Core">' + T('Core', 'البطن') + '</option>' +
+              '<option value="Full Body">' + T('Full body', 'كل الجسم') + '</option>' +
+            '</select></div>' +
+        '</div>' +
+        '<div id="vai-recov-body" class="vai-recov-cta-wrap">' +
+          '<button class="vp-cta vp-cta-blue vai-recov-check-btn" onclick="VoltaAI.getRecovery()"><i class="fa-solid fa-wand-magic-sparkles"></i> ' + T('Check my recovery', 'افحص استشفائي') + '</button>' +
+        '</div>' +
       '</div>' +
       '<div class="vai-recov-trend" id="vai-recov-trend"></div>';
   }
@@ -1771,16 +1857,27 @@ window.VoltaAI = (function () {
    
    
   function recoveryHtml(data) {
-    const statusColors = { recovered: 'var(--green)', fresh: 'var(--accent)', fatigued: 'var(--amber)', overworked: 'var(--red)' };
+    const statusColors = { recovered: '#16a34a', fresh: '#2563eb', fatigued: '#f59e0b', overworked: '#ef4444' };
     const T2 = T;
-    let html = '<div class="vai-recov-top">' +
-      '<div class="vai-recov-score"><b>' + (data.overall != null ? data.overall : '—') + '</b><span>/100</span><small>' + T2('RECOVERY', 'الاستشفاء') + '</small></div>' +
-      (data.weeklyLoadMin ? '<div class="vai-recov-load"><b>' + data.weeklyLoadMin + '</b><small>' + T2('MIN THIS WEEK', 'د هذا الأسبوع') + '</small></div>' : '') +
-      '<div class="vai-recov-verdict" style="color:' + (data.overall >= 75 ? 'var(--green)' : data.overall >= 55 ? 'var(--amber)' : 'var(--red)') + ';">' + (data.verdict || '') + '</div>' +
+    const score = (data.overall != null ? data.overall : 0);
+    const scoreCol = score >= 75 ? '#16a34a' : score >= 55 ? '#f59e0b' : '#ef4444';
+    let html = '<div class="vai-recov-score-banner">' +
+      '<div class="vai-recov-ring" style="--recov-col:' + scoreCol + ';--recov-pct:' + Math.max(0, Math.min(100, score)) + '%;">' +
+        '<div class="vai-recov-ring-in"><b>' + (data.overall != null ? data.overall : '—') + '</b><small>/100</small></div>' +
+      '</div>' +
+      '<div class="vai-recov-banner-meta">' +
+        '<span class="vai-recov-verdict-pill" style="color:' + scoreCol + ';border-color:' + scoreCol + ';">' + (data.verdict || T2('Readiness Report', 'تقرير الجاهزية')) + '</span>' +
+        '<div class="vai-recov-banner-stats">' +
+          (data.weeklyLoadMin ? '<span><i class="fa-solid fa-stopwatch"></i> ' + data.weeklyLoadMin + ' ' + T2('min this week', 'د هذا الأسبوع') + '</span>' : '') +
+          '<span><i class="fa-solid fa-shield-heart"></i> ' + T2('RecoveryIQ Score', 'مؤشر الاستشفاء') + '</span>' +
+        '</div>' +
+      '</div>' +
       '</div>';
-    if (data.summary) html += '<div class="vai-note" style="margin-bottom:10px;"><i class="fa-solid fa-user-check"></i> ' + data.summary + '</div>';
-    html += '<div class="vai-recov-grid">' +
+    if (data.summary) html += '<div class="vai-note" style="margin-bottom:12px;"><i class="fa-solid fa-user-check"></i> ' + data.summary + '</div>';
+    html += '<div class="vai-recov-grid-v2">' +
       (data.muscles || []).map(function (m) {
+        const col = statusColors[m.status] || '#2563eb';
+        const pct = Math.max(5, Math.min(100, Number(m.score) || 0));
         let ready = '';
         if (typeof m.readyIn === 'number' && m.readyIn > 0) {
           ready = m.readyIn >= 24
@@ -1789,10 +1886,10 @@ window.VoltaAI = (function () {
         } else {
           ready = '<span class="vai-ready ok"><i class="fa-solid fa-check"></i> ' + T2('ready now', 'جاهز الآن') + '</span>';
         }
-        return '<div class="vai-recov-item" style="border-inline-start:4px solid ' + (statusColors[m.status] || 'var(--accent)') + ';">' +
-          '<b>' + m.group + '</b>' +
-          '<span class="vai-recov-status" style="color:' + (statusColors[m.status] || 'var(--accent)') + ';">' + (m.status || '') + ' · ' + m.score + '%</span>' +
-          ready +
+        return '<div class="vai-recov-item-v2">' +
+          '<div class="vai-recov-item-head"><b>' + m.group + '</b><span class="vai-recov-pct" style="color:' + col + ';">' + pct + '%</span></div>' +
+          '<div class="vai-recov-bar"><i style="width:' + pct + '%;background:' + col + ';"></i></div>' +
+          '<div class="vai-recov-item-meta"><span class="vai-recov-status" style="color:' + col + ';">' + (m.status || '') + '</span>' + ready + '</div>' +
           '<small>' + (m.advice || '') + '</small>' +
         '</div>';
       }).join('') +
@@ -2043,6 +2140,7 @@ window.VoltaAI = (function () {
     generateReport: generateReport,
     closeAiModal: closeIt,
     openProgressIQ: openProgressIQ,
+    _syncProgWeightField: syncProgWeightField,
     getProgression: getProgression,
     openRecoveryIQ: openRecoveryIQ,
     getRecovery: getRecovery,

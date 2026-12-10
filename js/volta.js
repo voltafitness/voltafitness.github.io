@@ -2878,8 +2878,11 @@ function calculateGoalPlan() {
 
 function openGoalModal(isEdit) {
   const u = currentUser(); const plan = calculateGoalPlan(); const p = u.profile;
+  const hDisp = (window.VoltaFeatures && VoltaFeatures.fmtHeight) ? VoltaFeatures.fmtHeight(p.height) : (p.height + ' cm');
+  const wDisp = (window.VoltaFeatures && VoltaFeatures.fmtWeight) ? VoltaFeatures.fmtWeight(p.weight) : (p.weight + ' kg');
+  const idealDisp = (window.VoltaFeatures && VoltaFeatures.fmtWeight) ? VoltaFeatures.fmtWeight(plan.idealWeight) : (plan.idealWeight + ' kg');
   document.getElementById('goal-modal-content').innerHTML = `
-    <p style="margin-bottom:12px;" data-ar="بناءً على طولك (${p.height}سم)، ووزنك (${p.weight}كجم)، ومستويات نشاطك، إليك خطتك التفصيلية:">Based on your height (${p.height}cm), weight (${p.weight}kg), and activity levels, here is your detailed plan:</p>
+    <p style="margin-bottom:12px;" data-ar="بناءً على طولك (${hDisp})، ووزنك (${wDisp})، ومستويات نشاطك، إليك خطتك التفصيلية:">Based on your height (${hDisp}), weight (${wDisp}), and activity levels, here is your detailed plan:</p>
     <div class="diet-macros" style="margin-bottom:16px;">
       <span class="macro-pill macro-kcal" data-ar="الهدف: ${plan.targetCals} سعرة">Target: ${plan.targetCals} kcal</span>
       <span class="macro-pill macro-p" data-ar="البروتين: ${plan.macros.p}جم">Protein: ${plan.macros.p}g</span>
@@ -2887,7 +2890,7 @@ function openGoalModal(isEdit) {
       <span class="macro-pill macro-f" data-ar="الدهون: ${plan.macros.f}جم">Fat: ${plan.macros.f}g</span>
     </div>
     <div class="settings-row"><div><b data-ar="الصيانة (TDEE)">Maintenance (TDEE)</b><small data-ar="السعرات للحفاظ على الوزن">Calories to maintain weight</small></div><b>${plan.tdee} kcal</b></div>
-    <div class="settings-row"><div><b data-ar="الوزن المثالي (حسب الطول)">Ideal Weight (Height-based)</b><small data-ar="هدف صحي لطولك">Healthy target for your height</small></div><b>${plan.idealWeight} kg</b></div>
+    <div class="settings-row"><div><b data-ar="الوزن المثالي (حسب الطول)">Ideal Weight (Height-based)</b><small data-ar="هدف صحي لطولك">Healthy target for your height</small></div><b>${idealDisp}</b></div>
     <div class="settings-row"><div><b data-ar="تعيين الوزن المستهدف">Set Target Weight</b><small data-ar="اضبط حسب هدفك المحدد">Adjust to your specific goal</small></div><input type="number" id="goal-input-weight" value="${plan.targetWeight}" step="0.1" style="width: 100px; text-align: right;" /></div>
   `;
   openModal('goal-modal');
@@ -5956,9 +5959,13 @@ function showWeeklyProgressSurvey() {
   const ar = (store.lang === 'ar');
   const body = document.getElementById('weekly-survey-body');
   if (!body) return;
+  const impW = (window.VoltaFeatures && VoltaFeatures.getUnits && VoltaFeatures.getUnits() === 'imperial');
+  const wUnitTxt = impW ? 'lb' : 'kg';
+  const wUnitAr = impW ? 'رطل' : 'كجم';
+  const wDispVal = u.profile.weight ? (impW ? (Math.round(Number(u.profile.weight) * 2.20462 * 10) / 10) : u.profile.weight) : '';
   body.innerHTML = `
-    <label style="font-size:.85rem;font-weight:600;color:var(--muted);" data-ar="وزنك الحالي (كجم)">Current weight (kg)</label>
-    <input type="number" id="weekly-weight" value="${u.profile.weight || ''}" min="30" max="300" step="0.1" style="margin-bottom:14px;" />
+    <label style="font-size:.85rem;font-weight:600;color:var(--muted);" data-ar="وزنك الحالي (${wUnitAr})">Current weight (${wUnitTxt})</label>
+    <input type="number" id="weekly-weight" value="${wDispVal}" min="30" max="700" step="0.1" style="margin-bottom:14px;" />
 
     <label style="font-size:.85rem;font-weight:600;color:var(--muted);" data-ar="مستوى طاقتك (1-10)">Energy level (1-10)</label>
     <input type="range" id="weekly-energy" min="1" max="10" value="5" style="margin-bottom:6px;" />
@@ -6715,7 +6722,8 @@ function logCurrentMealFromModal() {
 
 function renderCalc() {
   const u = currentUser(), p = u.profile;
-  document.getElementById('calc-current-display').textContent = p.weight + ' kg';
+  const imp = (window.VoltaFeatures && VoltaFeatures.getUnits && VoltaFeatures.getUnits() === 'imperial');
+  document.getElementById('calc-current-display').textContent = (window.VoltaFeatures && VoltaFeatures.fmtWeight) ? VoltaFeatures.fmtWeight(p.weight) : (p.weight + ' kg');
    
    
    
@@ -6862,10 +6870,11 @@ function calculateGoalFancy() {
     goalUpdatedAt: Date.now()
   };
   saveUser(store.session, u);
+  const targetDisp = (window.VoltaFeatures && VoltaFeatures.fmtWeight) ? VoltaFeatures.fmtWeight(target) : (target + ' kg');
   document.getElementById('calc-fancy-result').classList.remove('hidden');
   document.getElementById('calc-fancy-result').innerHTML = `
     <div class="calc-result-days">${daysNeeded}</div>
-    <div class="calc-result-label" data-ar="أيام للوصول إلى ${target} كجم">Days to reach ${target} kg</div>
+    <div class="calc-result-label" data-ar="أيام للوصول إلى ${targetDisp}">Days to reach ${targetDisp}</div>
     <div style="text-align:center; margin-bottom:16px;"><small><span data-ar="التاريخ المستهدف: ">Target Date: </span><b>${targetDate.toLocaleDateString()}</b></small></div>
     <div style="text-align:center; margin-bottom:16px;"><small data-ar="تم تحديث لوحة التحكم بهذا الهدف.">Dashboard updated with this goal.</small></div>
     <div class="calc-result-grid">
@@ -9383,13 +9392,11 @@ function wdAssistStart(kind) {
         if (st === 'live') { status.innerHTML = '<span class="dot"></span>' + L.live; status.classList.add('live'); }
         else { status.innerHTML = ''; status.classList.remove('live'); }
       }
-      if (st === 'live' && panel) {
+      if ((st === 'starting' || st === 'live') && panel) {
         panel.style.display = 'block';
         const imgWrap = document.getElementById('workout-detail-img-wrap');
-        if (imgWrap) imgWrap.style.display = 'none';    
-         
-         
-        if (!document.getElementById('wd-pose-chip') && typeof VoltaAI.poseChipHtml === 'function') {
+        if (imgWrap) imgWrap.style.display = 'none';
+        if (st === 'live' && !document.getElementById('wd-pose-chip') && typeof VoltaAI.poseChipHtml === 'function') {
           panel.insertAdjacentHTML('beforeend', VoltaAI.poseChipHtml('wd-pose-chip'));
         }
       }
@@ -10161,7 +10168,7 @@ function openWorkoutDetail(index) {
   const assistChip = (id, icon, label, onclick, pressed, disabledStatic) => `
       <button type="button" id="${id}" class="wd-assist-chip ${disabledStatic ? 'is-disabled-static' : (prem ? '' : 'locked')}" onclick="${onclick}"${pressed ? ' aria-pressed="false"' : ''}${disabledStatic ? ' disabled aria-disabled="true" title="' + (ar ? 'تمرين ثبات — لا توجد عدّات' : 'Static hold — no reps to count') + '"' : ''}>
         <i class="fa-solid ${icon}"></i> <span>${label}</span>
-        ${disabledStatic ? '' : lock}
+        ${disabledStatic ? '' : (lock + '<span class="wd-assist-check" aria-hidden="true"><i class="fa-solid fa-circle-check"></i></span>')}
       </button>`;
 
   const startBtnLabel = ar ? 'ابدأ التمرين' : 'Start Workout';
@@ -10196,6 +10203,13 @@ function openWorkoutDetail(index) {
                  onerror="__wdImgFail(this)">
             ${seImg ? `<span class="wd-se-label wd-se-start" id="wd-se-label-start" style="display:none;top:10px;bottom:auto;" data-ar="البداية">${ar ? 'البداية' : 'START'}</span><span class="wd-se-label wd-se-end wd-se-finish" id="wd-se-label-end" style="display:none;top:10px;bottom:auto;" data-ar="النهاية">${ar ? 'النهاية' : 'FINISH'}</span>` : ''}
           </div>
+          <div class="wd-cam-panel" id="wd-cam-panel" style="display:none;">
+            <video id="wd-cam-video" autoplay playsinline muted></video>
+            <div class="wd-cam-msg" id="wd-cam-msg"><i class="fa-solid fa-video"></i><div>${L.startCam}</div></div>
+            <div class="wd-rep-hud" id="wd-rep-hud" style="display:none;">
+              <b id="wd-rep-count">0</b>
+            </div>
+          </div>
         </div>
         <p class="wd-desc-mobile">${descText}</p>
         <div class="wd-side-col">
@@ -10210,13 +10224,6 @@ function openWorkoutDetail(index) {
             <span class="wd-cam-status" id="wd-cam-status"></span>
             ${isStatic ? `<div class="wd-static-rep-note">${ar ? 'تمرين ثبات — عدّاد التكرارات معطّل لعدم وجود تكرارات.' : 'Static hold — Rep Counter disabled (no reps to count).'}</div>` : ''}
           </div>
-        </div>
-      </div>
-      <div class="wd-cam-panel" id="wd-cam-panel" style="display:none;">
-        <video id="wd-cam-video" playsinline muted></video>
-        <div class="wd-cam-msg" id="wd-cam-msg"><i class="fa-solid fa-video"></i><div>${L.startCam}</div></div>
-        <div class="wd-rep-hud" id="wd-rep-hud" style="display:none;">
-          <b id="wd-rep-count">0</b>
         </div>
       </div>
       <div id="wd-form-result"></div>
@@ -11503,7 +11510,7 @@ function renderProfile() {
           <div class="profile-info-icon"><i class="fa-solid fa-ruler-vertical"></i></div>
           <div class="profile-info-body">
             <div class="profile-info-label" data-ar="الطول">${labels.height}</div>
-            <div class="profile-info-value">${dispHeight}<span class="unit" data-ar="${imp ? 'قدم' : 'سم'}">${labels.heightUnit}</span></div>
+            <div class="profile-info-value">${dispHeight}${imp ? '' : `<span class="unit" data-ar="سم">${labels.heightUnit}</span>`}</div>
           </div>
         </div>
         <div class="profile-info-item">
@@ -11538,7 +11545,8 @@ function renderProfile() {
     </div>
   `;
   if (u.goalPlan) {
-    document.getElementById('profile-goal-plan').innerHTML = `<ul style="margin:0 0 12px 20px;line-height:1.9;font-size:.92rem;"><li><b data-ar="الوزن المستهدف:">Target Weight:</b> ${u.goalPlan.targetWeight} <span data-ar="كجم">kg</span></li><li><b data-ar="السعرات المستهدفة:">Target Calories:</b> ${u.goalPlan.targetCals} <span data-ar="سعرة">kcal</span></li><li><b data-ar="الصيانة (TDEE):">Maintenance (TDEE):</b> ${u.goalPlan.tdee} <span data-ar="سعرة">kcal</span></li></ul>`;
+    const twDisp = (window.VoltaFeatures && VoltaFeatures.fmtWeight) ? VoltaFeatures.fmtWeight(u.goalPlan.targetWeight) : (u.goalPlan.targetWeight + ' kg');
+    document.getElementById('profile-goal-plan').innerHTML = `<ul style="margin:0 0 12px 20px;line-height:1.9;font-size:.92rem;"><li><b data-ar="الوزن المستهدف:">Target Weight:</b> ${twDisp}</li><li><b data-ar="السعرات المستهدفة:">Target Calories:</b> ${u.goalPlan.targetCals} <span data-ar="سعرة">kcal</span></li><li><b data-ar="الصيانة (TDEE):">Maintenance (TDEE):</b> ${u.goalPlan.tdee} <span data-ar="سعرة">kcal</span></li></ul>`;
   } else { document.getElementById('profile-goal-plan').innerHTML = `<p style="color:var(--muted);" data-ar="لا توجد خطة هدف بعد.">No goal plan set yet.</p>`; }
    
   renderInBodyProfileCard();
@@ -11564,12 +11572,19 @@ function renderInBodyProfileCard() {
   }
 
    
+  const imp = (window.VoltaFeatures && VoltaFeatures.getUnits && VoltaFeatures.getUnits() === 'imperial');
+  const dispW = (scan.weight !== undefined && scan.weight !== null && scan.weight !== '')
+    ? (imp ? (Math.round(Number(scan.weight) * 2.20462 * 10) / 10) : scan.weight) : '';
+  const dispH = (scan.height !== undefined && scan.height !== null && scan.height !== '')
+    ? (imp && window.VoltaFeatures && VoltaFeatures.fmtHeight ? VoltaFeatures.fmtHeight(scan.height) : scan.height) : '';
+  const dispM = (scan.muscle !== undefined && scan.muscle !== null && scan.muscle !== '')
+    ? (imp ? (Math.round(Number(scan.muscle) * 2.20462 * 10) / 10) : scan.muscle) : '';
   const rows = [
-    { label: 'Weight', labelAr: 'الوزن', icon: 'fa-weight-scale', val: scan.weight, unit: 'kg', unitAr: 'كجم' },
-    { label: 'Height', labelAr: 'الطول', icon: 'fa-ruler-vertical', val: scan.height, unit: 'cm', unitAr: 'سم' },
+    { label: 'Weight', labelAr: 'الوزن', icon: 'fa-weight-scale', val: dispW, unit: imp ? 'lb' : 'kg', unitAr: imp ? 'رطل' : 'كجم' },
+    { label: 'Height', labelAr: 'الطول', icon: 'fa-ruler-vertical', val: dispH, unit: imp ? '' : 'cm', unitAr: imp ? '' : 'سم' },
     { label: 'BMI', labelAr: 'مؤشر كتلة الجسم', icon: 'fa-chart-pie', val: scan.bmi, unit: '', unitAr: '' },
     { label: 'Body Fat', labelAr: 'دهون الجسم', icon: 'fa-droplet', val: scan.bodyFat, unit: '%', unitAr: '%' },
-    { label: 'Muscle Mass', labelAr: 'كتلة العضلات', icon: 'fa-dumbbell', val: scan.muscle, unit: 'kg', unitAr: 'كجم' },
+    { label: 'Muscle Mass', labelAr: 'كتلة العضلات', icon: 'fa-dumbbell', val: dispM, unit: imp ? 'lb' : 'kg', unitAr: imp ? 'رطل' : 'كجم' },
     { label: 'BMR', labelAr: 'معدل الأيض الأساسي', icon: 'fa-fire', val: scan.bmr, unit: 'kcal', unitAr: 'سعرة' }
   ].filter(r => r.val !== undefined && r.val !== null && r.val !== '');
 
@@ -15508,14 +15523,114 @@ function getAllMealsSearchPool() {
   return out;
 }
 
+function mapCountryTextToDietKey(raw) {
+  const s = String(raw || '').toLowerCase().trim();
+  if (!s) return '';
+  if (/egypt|cairo|alex|giza|eg\b|مصر/.test(s)) return 'Egyptian';
+  if (/saudi|uae|emirates|dubai|qatar|kuwait|bahrain|oman|gulf|riyadh|jeddah/.test(s)) return 'Gulf';
+  if (/jordan|lebanon|syria|palestine|levant|beirut|amman/.test(s)) return 'Levantine';
+  if (/morocco|algeria|tunisia|libya|maghreb|casablanca|tunis/.test(s)) return 'Maghrebi';
+  if (/united states|usa|\bus\b|america|new_york|chicago|los_angeles|america\//.test(s)) return 'American';
+  if (/united kingdom|\buk\b|britain|england|london/.test(s)) return 'British';
+  if (/italy|rome|milan|italian/.test(s)) return 'Italian';
+  if (/france|paris|french/.test(s)) return 'French';
+  if (/germany|berlin|munich|german/.test(s)) return 'German';
+  if (/spain|madrid|barcelona|spanish/.test(s)) return 'Spanish';
+  if (/turkey|istanbul|ankara|turkish/.test(s)) return 'Turkish';
+  if (/greece|athens|greek/.test(s)) return 'Greek';
+  if (/india|delhi|mumbai|kolkata|indian/.test(s)) return 'Indian';
+  if (/japan|tokyo|osaka|japanese/.test(s)) return 'Japanese';
+  if (/korea|seoul|korean/.test(s)) return 'Korean';
+  if (/china|beijing|shanghai|chinese/.test(s)) return 'Chinese';
+  if (/mexico|mexican/.test(s)) return 'Mexican';
+  if (/brazil|sao_paulo|brazilian/.test(s)) return 'Brazilian';
+  if (/thai|bangkok/.test(s)) return 'Thai';
+  if (/vietnam|hanoi|ho_chi_minh/.test(s)) return 'Vietnamese';
+  if (/indonesia|jakarta/.test(s)) return 'Indonesian';
+  if (/philippines|manila|filipino/.test(s)) return 'Filipino';
+  if (/pakistan|karachi|lahore/.test(s)) return 'Pakistani';
+  if (/iran|tehran|persian/.test(s)) return 'Persian';
+  const avail = getAvailableDietCountries();
+  const exact = avail.find(c => c.toLowerCase() === s);
+  return exact || '';
+}
+
+function detectCurrentDietCountrySync() {
+  try {
+    const cached = JSON.parse(localStorage.getItem(LOC_INFO_CACHE_KEY) || 'null');
+    if (cached && cached.country) {
+      const m = mapCountryTextToDietKey(cached.country);
+      if (m) return m;
+    }
+  } catch (e) {}
+  try {
+    if (typeof voltaUserCountryFallback === 'function') {
+      const fb = mapCountryTextToDietKey(voltaUserCountryFallback());
+      if (fb) return fb;
+    }
+  } catch (e) {}
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    const tzMatch = mapCountryTextToDietKey(tz);
+    if (tzMatch) return tzMatch;
+  } catch (e) {}
+  try {
+    const loc = navigator.language || '';
+    const reg = (loc.split('-')[1] || '').toLowerCase();
+    const regMap = { eg:'Egyptian', sa:'Gulf', ae:'Gulf', kw:'Gulf', qa:'Gulf', bh:'Gulf', om:'Gulf', jo:'Levantine', lb:'Levantine', ma:'Maghrebi', dz:'Maghrebi', tn:'Maghrebi', us:'American', gb:'British', it:'Italian', fr:'French', de:'German', es:'Spanish', tr:'Turkish', gr:'Greek', in:'Indian', jp:'Japanese', kr:'Korean', cn:'Chinese', mx:'Mexican', br:'Brazilian', th:'Thai', vn:'Vietnamese', id:'Indonesian', ph:'Filipino', pk:'Pakistani', ir:'Persian' };
+    if (reg && regMap[reg]) return regMap[reg];
+  } catch (e) {}
+  return 'International';
+}
+
+function selectCurrentLocationCountry() {
+  const ar = (store.lang === 'ar');
+  const applyDetected = function (key) {
+    const chosen = key || 'International';
+    __dietSelectedCountry = chosen;
+    __dietEgyptBrowseOn = true;
+    __dietCountryPickerOpen = false;
+    renderDietCountryPicker();
+    renderFilteredDietCatalog();
+    try {
+      const cLabel = ar ? (DIET_COUNTRY_AR[chosen] || chosen) : chosen;
+      showVoltaToast(ar ? ('تم اختيار أكلات: ' + cLabel) : ('Showing meals for your country: ' + cLabel), 'success');
+    } catch (e) {}
+  };
+  const immediate = detectCurrentDietCountrySync();
+  if (navigator.geolocation && immediate === 'International') {
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      fetch('https://nominatim.openstreetmap.org/reverse?format=json&lat=' + pos.coords.latitude + '&lon=' + pos.coords.longitude)
+        .then(r => r.json())
+        .then(d => {
+          const cName = d && d.address && (d.address.country || d.address.country_code || '');
+          if (cName) {
+            try { localStorage.setItem(LOC_INFO_CACHE_KEY, JSON.stringify({ country: cName, city: (d.address.city || d.address.town || ''), source: 'geo' })); } catch (e) {}
+          }
+          applyDetected(mapCountryTextToDietKey(cName) || immediate);
+        })
+        .catch(() => applyDetected(immediate));
+    }, function () {
+      applyDetected(immediate);
+    }, { timeout: 3500 });
+    return;
+  }
+  applyDetected(immediate);
+}
+window.selectCurrentLocationCountry = selectCurrentLocationCountry;
+
 function renderDietCountryPicker() {
   const box = document.getElementById('diet-country-list');
   if (!box) return;
   box.style.display = __dietCountryPickerOpen ? 'flex' : 'none';
   if (!__dietCountryPickerOpen) return;
   const ar = (store.lang === 'ar');
+  const detectedCurrent = detectCurrentDietCountrySync();
+  const curLabel = ar ? 'دولتي الحالية' : 'Current Country';
+  const curActive = (__dietSelectedCountry && __dietSelectedCountry === detectedCurrent);
+  const currentBtn = `<button type="button" class="diet-country-pill ${curActive ? 'active' : ''}" id="diet-current-country-pill" onclick="selectCurrentLocationCountry()"><i class="fa-solid fa-location-crosshairs" style="margin-inline-end:5px;"></i>${curLabel}</button>`;
   const countries = ['All'].concat(getAvailableDietCountries());
-  box.innerHTML = countries.map(function (c) {
+  box.innerHTML = currentBtn + countries.map(function (c) {
     const active = (__dietSelectedCountry === c) || (!__dietSelectedCountry && c === 'All' && __dietEgyptBrowseOn);
     const label = ar ? (DIET_COUNTRY_AR[c] || c) : (c === 'All' ? 'All Countries' : c);
     const escC = String(c).replace(/'/g, "\\'");
@@ -15691,7 +15806,8 @@ async function geminiTranslateMeals(rec) {
  
  
 async function refreshGeminiMeals(btn) {
-  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-rotate fa-spin"></i> <span>' + (store.lang === 'ar' ? 'جارٍ التحديث…' : 'Refreshing…') + '</span>'; }
+  const ar = (store.lang === 'ar');
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fa-solid fa-rotate fa-spin"></i> <span>' + (ar ? 'جارٍ التحديث…' : 'Refreshing…') + '</span>'; }
   try {
     let rec = null;
     try { localStorage.removeItem(GEMINI_MEALS_CACHE_KEY); } catch (e) {}
@@ -15699,16 +15815,53 @@ async function refreshGeminiMeals(btn) {
     if (rec && rec.meals && rec.meals.length) {
       const shown = geminiApplyLang(rec);
       renderDietMealsCards(shown.meals, { gemini: true, catalog: true, country: rec.country, city: rec.city });
+      try {
+        const u = currentUser();
+        if (u && u.plan && u.plan.diet && Array.isArray(u.plan.diet.mealSchedule)) {
+          u.plan.diet.regenSeed = (Number(u.plan.diet.regenSeed) || 0) + 1;
+          const bySlot = { breakfast: [], lunch: [], dinner: [], snack: [] };
+          (rec.meals || []).forEach(function (m) {
+            const mt = String(m.mealType || '').toLowerCase();
+            const sug = {
+              name: m.nameEn || m.name,
+              nameEn: m.nameEn || m.name,
+              nameAr: m.nameAr || m.name,
+              kcal: Number(m.kcal) || 0,
+              calories: Number(m.kcal) || 0,
+              p: Number(m.p) || 0,
+              c: Number(m.c) || 0,
+              f: Number(m.f) || 0,
+              desc: m.desc || '',
+              descAr: m.descAr || '',
+              ingredients: m.ingredients || []
+            };
+            if (bySlot[mt]) bySlot[mt].push(sug);
+            else bySlot.snack.push(sug);
+          });
+          u.plan.diet.mealSchedule.forEach(function (slot, sIdx) {
+            const sn = String(slot.name || slot.meal || '').toLowerCase();
+            let key = 'snack';
+            if (sn.includes('breakfast') || sn.includes('فطور')) key = 'breakfast';
+            else if (sn.includes('lunch') || sn.includes('غداء')) key = 'lunch';
+            else if (sn.includes('dinner') || sn.includes('عشاء')) key = 'dinner';
+            const picks = bySlot[key] && bySlot[key].length ? bySlot[key] : (rec.meals || []).slice(sIdx, sIdx + 2).map(function (m) {
+              return { name: m.nameEn || m.name, nameEn: m.nameEn || m.name, nameAr: m.nameAr || m.name, kcal: Number(m.kcal) || 0, calories: Number(m.kcal) || 0, p: Number(m.p) || 0, c: Number(m.c) || 0, f: Number(m.f) || 0 };
+            });
+            if (picks.length) slot.suggestions = picks;
+          });
+          if (store.session && typeof saveUser === 'function') saveUser(store.session, u);
+        }
+      } catch (e) {}
       try { renderPlan(); } catch (e) {}
       try { renderDietPlanPanel(); } catch (e) {}
-      try { showVoltaToast(store.lang === 'ar' ? 'تم تحديث الوجبات حسب تفضيلاتك وأهدافك.' : 'Meals refreshed for your preferences and targets.', 'success'); } catch (e) {}
+      try { showVoltaToast(ar ? 'تم تحديث الخطة والوجبات حسب تفضيلاتك وأهدافك.' : 'Diet plan and meals regenerated for your targets.', 'success'); } catch (e) {}
     } else {
-      try { showVoltaToast(store.lang === 'ar' ? 'لا توجد وجبات مناسبة متاحة لهذا الاختيار.' : 'No matching meals are available for this selection.', 'error'); } catch (e) {}
+      try { showVoltaToast(ar ? 'لا توجد وجبات مناسبة متاحة لهذا الاختيار.' : 'No matching meals are available for this selection.', 'error'); } catch (e) {}
     }
   } catch (e) {
-    try { showVoltaToast(store.lang === 'ar' ? 'تعذر تحديث الوجبات.' : 'Could not refresh meals.', 'error'); } catch (ignored) {}
+    try { showVoltaToast(ar ? 'تعذر تحديث الوجبات.' : 'Could not refresh meals.', 'error'); } catch (ignored) {}
   } finally {
-    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-rotate"></i> <span data-ar="إعادة توليد خطة غذائية أخرى">' + (store.lang === 'ar' ? 'إعادة توليد خطة غذائية أخرى' : 'Refresh meal suggestions') + '</span>'; }
+    if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fa-solid fa-rotate"></i> <span data-ar="إعادة توليد خطة غذائية أخرى">' + (ar ? 'إعادة توليد خطة غذائية أخرى' : 'Regenerate Another Diet Plan') + '</span>'; }
   }
 }
 window.refreshGeminiMeals = refreshGeminiMeals;
@@ -17811,7 +17964,15 @@ function renderWorkoutLoggerHistory() {
   }
 
   listEl.innerHTML = logs.slice(0, 15).map(function (item) {
-    var weightStr = (item.weightUsed > 0) ? (item.weightUsed + ' ' + (item.weightUnit || 'kg')) : (ar ? 'وزن الجسم' : 'Bodyweight');
+    var weightStr = (ar ? 'وزن الجسم' : 'Bodyweight');
+    if (item.weightUsed > 0) {
+      var curImp = (typeof getUnits === 'function') ? (getUnits() === 'imperial') : (window.VoltaFeatures && VoltaFeatures.getUnits && VoltaFeatures.getUnits() === 'imperial');
+      var itemUnit = (item.weightUnit || 'kg').toLowerCase();
+      var kgVal = (itemUnit === 'lb' || itemUnit === 'lbs') ? (Number(item.weightUsed) / 2.20462) : Number(item.weightUsed);
+      var showVal = curImp ? (Math.round(kgVal * 2.20462 * 10) / 10) : (Math.round(kgVal * 10) / 10);
+      var showUnit = curImp ? (ar ? 'رطل' : 'lb') : (ar ? 'كجم' : 'kg');
+      weightStr = showVal + ' ' + showUnit;
+    }
     var safeId = item.id;
     var locLabel = ar ? (item.location === 'Home' ? 'المنزل' : item.location === 'Outdoors' ? 'في الهواء الطلق' : 'صالة الجيم') : (item.location || 'Gym');
     return '<div class="wl-log-item">' +

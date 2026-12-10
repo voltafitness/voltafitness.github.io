@@ -701,20 +701,43 @@ window.VoltaLocalAI = (function () {
     'Full Body': 'Progress one variable at a time: weight OR reps, never both at once.'
   };
    
+  function isBodyweightOnlyEx(ex) {
+    const s = String(ex || '').toLowerCase();
+    if (!s) return false;
+    if (/\b(weighted|dumbbell|barbell|kettlebell|cable|machine|smith|goblet|ez[\s-]?bar|plate|band)\b/i.test(s)) return false;
+    return /\b(push[\s-]?ups?|pushups?|planks?|crunch(?:es)?|sit[\s-]?ups?|situps?|burpees?|jumping jacks?|mountain climbers?|wall sits?|supermans?|flutter kicks?|leg raises?|russian twists?|high knees?|butt kicks?|inchworms?|bear crawls?|star jumps?|hollow holds?|bird dogs?|dead bugs?|glute bridges?|calf raises?|pull[\s-]?ups?|chin[\s-]?ups?|dips?|inverted rows?|feet-elevated rows?|bodyweight squats?|air squats?|jump squats?)\b/i.test(s);
+  }
+
   function progressionLocal(exercise, lastLogs, bodyWeight) {
     const lib = (lastLogs || []).filter(function (l) { return l && ((l.weight > 0) || (l.reps > 0)); });
     const muscle = muscleOf(exercise);
+    const bwOnly = isBodyweightOnlyEx(exercise);
+    const defaultStarterWeight = function () {
+      if (bwOnly) return 0;
+      const bw = Number(bodyWeight) || 70;
+      const s = String(exercise || '').toLowerCase();
+      if (/\b(barbell|bench press|squat|deadlift|overhead press|hip thrust|leg press)\b/i.test(s)) {
+        return Math.max(20, Math.round((bw * 0.35) / 2.5) * 2.5);
+      }
+      if (/\b(dumbbell|curl|lateral|raise|fly|extension|tricep|kickback)\b/i.test(s)) {
+        return Math.max(5, Math.round((bw * 0.1) / 2.5) * 2.5);
+      }
+      return Math.max(10, Math.round((bw * 0.2) / 2.5) * 2.5);
+    };
     if (!lib.length) {
-      const starter = muscle === 'Legs' ? 'an empty barbell or bodyweight' : (bodyWeight ? 'your bodyweight' : 'a light weight you could lift 12+ times');
+      const startW = defaultStarterWeight();
+      const starter = bwOnly ? 'your bodyweight' : ('Use ' + startW + ' kg');
       return {
-        ok: true, onDevice: true, exercise: exercise, progression: 'new',
-        suggestion: { sets: 3, reps: 8, weight: 0, restSec: 90, rpe: 7 },
-        reason: 'No history for ' + exercise + ' yet, so Volta starts you conservatively with ' + starter + '. Log this session and ProgressIQ will prescribe exact numbers next time.',
+        ok: true, onDevice: true, exercise: exercise, progression: 'new', bwOnly: bwOnly,
+        suggestion: { sets: 3, reps: bwOnly ? 10 : 8, weight: startW, restSec: 90, rpe: 7 },
+        reason: bwOnly
+          ? ('No history for ' + exercise + ' yet — start with ' + starter + ' for clean controlled reps.')
+          : ('No history for ' + exercise + ' yet — start conservatively with ' + starter + ' so you can hit 8 clean reps with good form.'),
         warmup: WARMUPS[muscle], safety: SAFETIES[muscle]
       };
     }
     const best = lib.reduce(function (a, b) { return ((b.weight || 0) > (a.weight || 0) ? b : a); });
-    const w = best.weight || 0, r = best.reps || 8;
+    const w = bwOnly ? 0 : (best.weight || 0), r = best.reps || 8;
     let suggestion, progression, reason;
     if (w > 0) {
       const cap = w * 1.10;                                    
@@ -723,16 +746,21 @@ window.VoltaLocalAI = (function () {
       progression = next > w ? 'increase' : 'hold';
       suggestion = { sets: 3, reps: r >= 8 ? 8 : Math.min(12, r + 1), weight: next, restSec: 90, rpe: r >= 8 ? 8 : 7 };
       reason = progression === 'increase'
-        ? 'You hit ' + r + ' reps at ' + w + ' kg — that earns a small jump to ' + next + ' kg (+' + Math.round((next / w - 1) * 100) + '%, safely under the 10% cap).'
-        : 'Stay at ' + w + ' kg until you comfortably hit 8 clean reps — you managed ' + r + ' last time.';
+        ? 'You hit ' + r + ' reps at ' + w + ' kg — use ' + next + ' kg next (+' + Math.round((next / w - 1) * 100) + '%, safely under the 10% cap).'
+        : 'Use ' + w + ' kg until you comfortably hit 8 clean reps — you managed ' + r + ' last time.';
+    } else if (!bwOnly) {
+      const startW = defaultStarterWeight();
+      progression = r >= 10 ? 'increase' : 'new';
+      suggestion = { sets: 3, reps: 8, weight: startW, restSec: 90, rpe: 7 };
+      reason = 'You logged ' + r + ' reps — use ' + startW + ' kg as your working load and build up cleanly.';
     } else {
       progression = r >= 12 ? 'increase' : 'hold';
       suggestion = { sets: 3, reps: 10, weight: 0, restSec: 75, rpe: 7 };
       reason = progression === 'increase'
-        ? 'Bodyweight ' + exercise + ' is getting easy (' + r + ' reps). This session add load or a harder variation; otherwise build to 15 reps.'
-        : 'Keep mastering the bodyweight version — ' + r + ' solid reps per set. Build to 12+ before adding load.';
+        ? 'Bodyweight ' + exercise + ' is getting easy (' + r + ' reps). This session move to a harder variation or build to 15 clean reps.'
+        : 'Keep mastering the bodyweight version — ' + r + ' solid reps per set. Build to 12+ clean reps.';
     }
-    return { ok: true, onDevice: true, exercise: exercise, progression: progression, suggestion: suggestion, reason: reason, warmup: WARMUPS[muscle], safety: SAFETIES[muscle] };
+    return { ok: true, onDevice: true, exercise: exercise, progression: progression, bwOnly: bwOnly, suggestion: suggestion, reason: reason, warmup: WARMUPS[muscle], safety: SAFETIES[muscle] };
   }
 
    
