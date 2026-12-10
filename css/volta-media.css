@@ -1108,18 +1108,24 @@ body.dark-mode #screen-landing .landing-legal-updated a,
   }
 }
 
-/* Phone-only: remove top-of-site blur effects completely */
+/* Phone-only: remove top-of-site blur effects completely & position toast/premium tag cleanly */
 @media (max-width: 900px) {
   .landing-nav,
   .landing-topbar,
   .mobile-topbar,
+  .mobile-header,
+  .topbar,
   .di-pill,
   .di-card,
   #volta-dynamic-island,
   #volta-dynamic-island *,
   #screen-landing .landing-nav,
   #screen-landing .landing-nav::before,
-  #screen-landing .landing-nav::after {
+  #screen-landing .landing-nav::after,
+  #screen-app::before,
+  .main::before,
+  .dash-hero::before,
+  .dash-hero::after {
     -webkit-backdrop-filter: none !important;
     backdrop-filter: none !important;
     filter: none !important;
@@ -1134,6 +1140,18 @@ body.dark-mode #screen-landing .landing-legal-updated a,
   .di-pill,
   .di-card {
     background: #0b0f19 !important;
+  }
+  #app-premium-btn {
+    top: calc(44px + env(safe-area-inset-top, 0px)) !important;
+    right: 12px !important;
+  }
+  body.lang-ar #app-premium-btn,
+  [dir="rtl"] #app-premium-btn {
+    right: auto !important;
+    left: 12px !important;
+  }
+  #volta-toast-host {
+    top: calc(52px + env(safe-area-inset-top, 0px)) !important;
   }
 }
 
@@ -1262,6 +1280,27 @@ body.lang-ar .survey-equip-chip {
   background: var(--accent, #1366ff);
   border-color: var(--accent, #1366ff);
   color: #ffffff;
+}
+html[data-vfit-theme="dark"] .diet-country-list,
+body.dark-mode .diet-country-list {
+  background: #0f172a;
+  border-color: rgba(148, 163, 184, 0.22);
+}
+html[data-vfit-theme="dark"] .diet-country-pill,
+body.dark-mode .diet-country-pill {
+  background: #1e293b !important;
+  color: #e2e8f0 !important;
+  border-color: rgba(148, 163, 184, 0.28) !important;
+}
+html[data-vfit-theme="dark"] .diet-country-pill:hover,
+body.dark-mode .diet-country-pill:hover {
+  background: #334155 !important;
+}
+html[data-vfit-theme="dark"] .diet-country-pill.active,
+body.dark-mode .diet-country-pill.active {
+  background: var(--accent, #1366ff) !important;
+  border-color: var(--accent, #1366ff) !important;
+  color: #ffffff !important;
 }
 
 /* Align VOLTA PREMIUM and INBODY SCAN headings lower with their icons */

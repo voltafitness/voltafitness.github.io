@@ -1358,7 +1358,20 @@ body.is-premium .side-btn-recovery { display: flex !important; }
   box-shadow: 0 20px 50px rgba(0, 0, 0, .45) !important;
   border-radius: 20px !important;
   overflow: hidden !important;
+  display: flex !important;
+  flex-direction: column !important;
   position: relative !important;
+}
+@media (max-width: 768px) {
+  #vai-prog-modal .modal-content,
+  #vai-prog-modal .vai-modal,
+  .modal-overlay#vai-prog-modal .modal-content {
+    min-height: 78dvh !important;
+    max-height: 92dvh !important;
+  }
+  #vai-prog-modal .vai-inner {
+    max-height: 92dvh !important;
+  }
 }
 html[data-vfit-theme="dark"] #vai-prog-modal .modal-content,
 html[data-vfit-theme="dark"] #vai-prog-modal .vai-modal,
@@ -1370,6 +1383,21 @@ body.dark-mode #vai-prog-modal .vai-modal {
   padding: 0 !important;
   margin: 0 !important;
   width: 100% !important;
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  max-height: 90vh !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+@media (min-width: 769px) {
+  #vai-prog-modal .vai-head {
+    justify-content: flex-start !important;
+    text-align: start !important;
+  }
+  #vai-prog-modal .vai-head > div {
+    flex: 0 1 auto !important;
+    text-align: start !important;
+  }
 }
 #vai-prog-modal .vai-head {
   margin: 0 !important;
@@ -1436,6 +1464,211 @@ html[dir="rtl"] #vai-prog-modal .modal-close {
 body.lang-ar #vai-prog-modal .vai-head,
 html[dir="rtl"] #vai-prog-modal .vai-head {
   padding: 18px 20px 18px 60px !important;
+}
+
+/* RecoveryIQ Redesign (Phone & PC, Light & Dark) */
+.vai-recov-hero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+  color: #ffffff;
+  margin-bottom: 14px;
+}
+.vai-recov-hero-ic {
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.25rem;
+  color: #60a5fa;
+  flex-shrink: 0;
+}
+.vai-recov-hero-txt h3 {
+  margin: 0 0 3px;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+.vai-recov-hero-txt p {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.82);
+}
+.vai-recov-controls-card {
+  background: var(--bg, #f8fafc);
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.25));
+  border-radius: 16px;
+  padding: 14px;
+  margin-bottom: 14px;
+}
+.vai-recov-inputs-v2 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 768px) {
+  .vai-recov-inputs-v2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.vai-recov-in-v2 {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.vai-recov-in-v2 label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--muted, #64748b);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.vai-recov-in-v2 select,
+.vai-recov-in-v2 input {
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line, rgba(148, 163, 184, 0.3));
+  background: var(--card, #ffffff);
+  color: var(--text, #0f172a);
+  font: inherit;
+  font-size: 0.84rem;
+}
+.vai-recov-cta-wrap {
+  margin-top: 12px;
+  text-align: center;
+}
+.vai-recov-check-btn {
+  width: 100%;
+  max-width: 340px;
+}
+.vai-recov-score-banner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--card, #ffffff);
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.25));
+  margin: 12px 0;
+  text-align: start;
+}
+.vai-recov-ring {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  background: conic-gradient(var(--recov-col, #2563eb) var(--recov-pct, 0%), rgba(148, 163, 184, 0.2) 0);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.vai-recov-ring-in {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: var(--card, #ffffff);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+.vai-recov-ring-in b { font-size: 1.15rem; font-weight: 800; color: var(--text, #0f172a); }
+.vai-recov-ring-in small { font-size: 0.62rem; color: var(--muted, #64748b); }
+.vai-recov-verdict-pill {
+  display: inline-block;
+  font-size: 0.82rem;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1.5px solid currentColor;
+  margin-bottom: 6px;
+}
+.vai-recov-banner-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 0.76rem;
+  color: var(--muted, #64748b);
+}
+.vai-recov-grid-v2 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 12px;
+}
+@media (max-width: 768px) {
+  .vai-recov-grid-v2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.vai-recov-item-v2 {
+  background: var(--card, #ffffff);
+  border: 1px solid var(--line, rgba(148, 163, 184, 0.25));
+  border-radius: 13px;
+  padding: 11px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  text-align: start;
+}
+.vai-recov-item-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.vai-recov-item-head b { font-size: 0.86rem; color: var(--text, #0f172a); }
+.vai-recov-pct { font-size: 0.8rem; font-weight: 800; }
+.vai-recov-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.2);
+  overflow: hidden;
+}
+.vai-recov-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+}
+.vai-recov-item-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px;
+  font-size: 0.72rem;
+}
+.vai-recov-item-v2 small {
+  font-size: 0.72rem;
+  color: var(--muted, #64748b);
+  line-height: 1.35;
+}
+html[data-vfit-theme="dark"] .vai-recov-controls-card,
+body.dark-mode .vai-recov-controls-card {
+  background: #0f172a;
+}
+html[data-vfit-theme="dark"] .vai-recov-in-v2 select,
+html[data-vfit-theme="dark"] .vai-recov-in-v2 input,
+html[data-vfit-theme="dark"] .vai-recov-score-banner,
+html[data-vfit-theme="dark"] .vai-recov-ring-in,
+html[data-vfit-theme="dark"] .vai-recov-item-v2,
+body.dark-mode .vai-recov-in-v2 select,
+body.dark-mode .vai-recov-in-v2 input,
+body.dark-mode .vai-recov-score-banner,
+body.dark-mode .vai-recov-ring-in,
+body.dark-mode .vai-recov-item-v2 {
+  background: #131b2e;
+  color: #e2e8f0;
 }
 
 /* Scrollbar chrome is hidden; overflow and touch scrolling remain unchanged. */

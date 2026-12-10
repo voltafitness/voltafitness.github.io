@@ -239,6 +239,17 @@ body.dark-mode .bottom-nav {
   text-transform: uppercase; color: var(--muted); white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis;
 }
+@media (min-width: 769px) {
+  .dash-stat-card .dash-stat-body small {
+    font-size: .82rem !important;
+    letter-spacing: .09em;
+    margin-top: 5px;
+  }
+  body.lang-ar .dash-stat-card .dash-stat-body small {
+    font-size: .92rem !important;
+    letter-spacing: 0;
+  }
+}
 
  
 .dash-rings-panel {
